@@ -1,0 +1,11 @@
+{
+  "name": "ssq-quant-terminal",
+  "version": "1.0.0",
+  "description": "双色球量化分析终端：单文件离线数据分析与选号辅助工具（不提高中奖概率）",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "build": "node src/build.js",
+    "test": "node tests/test_core.js && node tests/verify_html.js"
+  }
+}

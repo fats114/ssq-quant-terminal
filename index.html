@@ -1,0 +1,4475 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>双色球量化分析终端</title>
+<style>
+:root{
+  --bg:#0d1220; --card:#171f33; --card2:#1d2740; --line:#2a3654;
+  --tx:#e8ecf7; --tx2:#9aa6c4; --red:#e5484d; --red2:#b3313c; --blue:#2f6bff; --blue2:#1e4599;
+  --gold:#f5c15c; --green:#3ddc84; --warn:#ff9f43;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;min-height:100vh;padding-bottom:60px}
+header{background:linear-gradient(135deg,#1a1230,#0d2540);border-bottom:1px solid var(--line);padding:20px 24px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+header h1{font-size:22px;letter-spacing:1px;display:flex;align-items:center;gap:10px}
+header h1 .dot{width:14px;height:14px;border-radius:50%;background:var(--red);box-shadow:0 0 12px var(--red);display:inline-block}
+header .sub{color:var(--tx2);font-size:12.5px}
+.banner{background:#241b0a;border:1px solid #4a3a10;color:#ffd98a;font-size:12.5px;line-height:1.7;padding:9px 16px;margin:0 24px;border-radius:8px;margin-top:14px}
+main{max-width:1120px;margin:0 auto;padding:18px 24px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+nav button{background:var(--card);border:1px solid var(--line);color:var(--tx2);padding:9px 18px;border-radius:20px;cursor:pointer;font-size:14px;transition:.15s}
+nav button.on{background:var(--blue2);border-color:var(--blue);color:#fff}
+nav button:hover{color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
+.card h3{font-size:15px;margin-bottom:12px;color:#cdd6f2;display:flex;align-items:center;gap:8px}
+.card h3 .bar{width:4px;height:16px;background:var(--blue);border-radius:2px;display:inline-block}
+.grid{display:grid;gap:14px}
+.kv{display:flex;flex-wrap:wrap;gap:12px 26px;font-size:13.5px}
+.kv div b{display:block;font-size:11px;color:var(--tx2);font-weight:400;margin-bottom:3px}
+.kv div span{font-size:16px;font-weight:600}
+.ball{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:50%;font-size:12px;font-weight:700;padding:0 5px;margin:2px}
+.ball.red{background:radial-gradient(circle at 35% 30%,#ff7b7f,var(--red) 60%,var(--red2));color:#fff;box-shadow:0 2px 5px rgba(229,72,77,.35)}
+.ball.blue{background:radial-gradient(circle at 35% 30%,#7aa5ff,var(--blue) 60%,var(--blue2));color:#fff;box-shadow:0 2px 5px rgba(47,107,255,.4)}
+.redgrid{display:grid;grid-template-columns:repeat(11,1fr);gap:6px}
+.redcell{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:6px 2px;text-align:center;font-size:11px;position:relative;overflow:hidden}
+.redcell .n{font-weight:700;font-size:13px}
+.redcell .f{color:var(--tx2);font-size:10px}
+.redcell .fill{position:absolute;left:0;bottom:0;height:3px;background:var(--red)}
+.redcell.cold-cell{outline:1px solid #3a5a9e}
+.redcell.hot-cell{outline:1px solid #9e3a3a}
+.bluegrid{display:grid;grid-template-columns:repeat(16,1fr);gap:6px}
+.bluecell{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:6px 2px;text-align:center;font-size:11px}
+.bluecell .n{font-weight:700;font-size:13px;color:#8fb4ff}
+.bluecell .f{color:var(--tx2);font-size:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:middle}
+th{color:var(--tx2);font-weight:500;font-size:12px}
+td .sk{font-size:11px;color:var(--tx2)}
+.tag{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:9px;margin-left:4px;background:#24304d;color:var(--tx2)}
+.tag.good{background:#123a24;color:var(--green)}
+.tag.mid{background:#3a2d12;color:var(--gold)}
+.tag.bad{background:#3a1618;color:#ff7b7f}
+input[type=number],input[type=text],select,textarea{background:var(--card2);border:1px solid var(--line);color:var(--tx);border-radius:8px;padding:8px 10px;font-size:14px;width:100%}
+input:focus,select:focus,textarea:focus{outline:1px solid var(--blue)}
+button.btn{background:var(--blue);border:none;color:#fff;padding:9px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;transition:.15s}
+button.btn:hover{filter:brightness(1.15)}
+button.btn.sec{background:var(--card2);border:1px solid var(--line);color:var(--tx)}
+button.btn.warn{background:var(--red)}
+button.btn:disabled{opacity:.5;cursor:not-allowed}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;align-items:end}
+.fld{display:flex;flex-direction:column;gap:5px}
+.fld label{font-size:12px;color:var(--tx2)}
+.hist{display:flex;align-items:flex-end;gap:2px;height:120px;margin:6px 0 14px}
+.hist .col{flex:1;background:linear-gradient(180deg,#5b7fd4,#2c3e6e);border-radius:3px 3px 0 0;position:relative;min-width:0}
+.hist .col:hover{background:var(--blue)}
+.hist .col span{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:9.5px;color:var(--tx2);white-space:nowrap}
+.barline{display:flex;align-items:center;gap:10px;margin:5px 0;font-size:12.5px}
+.barline .lb{width:64px;text-align:right;color:var(--tx2);flex-shrink:0}
+.barline .track{flex:1;background:var(--card2);height:14px;border-radius:7px;overflow:hidden}
+.barline .track i{display:block;height:100%;background:linear-gradient(90deg,#3a5fd6,#5cb5ff);border-radius:7px}
+.barline .val{width:44px;color:var(--tx2)}
+textarea.code{font-family:Consolas,monospace;font-size:12.5px;min-height:120px}
+.hint{font-size:12px;color:var(--tx2);line-height:1.7}
+.total{font-size:18px;font-weight:700;color:var(--gold);white-space:nowrap}
+.progress{color:var(--tx2);font-size:13px;margin:10px 0}
+.footer-note{text-align:center;font-size:11.5px;margin-top:26px;color:#556180}
+.hide{display:none!important}
+@media (max-width:760px){.redgrid{grid-template-columns:repeat(11,1fr)}.bluegrid{grid-template-columns:repeat(8,1fr)}}
+
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="dot"></span>双色球量化分析终端</h1>
+  <div class="sub">数据驱动 · 结构优化 · 撞票避让 · 诚实自检<br>内置 2003–2026 全量历史 · 支持上传新一年数据增量更新</div>
+</header>
+<div class="banner">
+  <b>数学事实（每次发布结果时都会显示）：</b>每注中奖概率恒为 <b>1/17,721,088</b>。开奖是独立随机事件，任何历史数据都无法提高下一期的中奖概率。
+  本软件输出的是「结构契合历史主流 + 降低撞票分奖风险」的推荐号码，<b>不是概率提升</b>。请理性购彩，量力而行。
+</div>
+<main>
+<nav>
+  <button class="on" data-tab="data">① 数据管理</button>
+  <button data-tab="stats">② 统计画像</button>
+  <button data-tab="gen">③ 生成号码</button>
+  <button data-tab="back">④ 回测自检</button>
+</nav>
+
+<!-- 数据管理 -->
+<section id="tab-data">
+  <div class="card">
+    <h3><span class="bar"></span>数据状态</h3>
+    <div class="kv" id="dataSummary"></div>
+  </div>
+  <div class="card">
+    <h3><span class="bar"></span>更新数据（上传 / 粘贴最新一年的开奖数据）</h3>
+    <div class="form" style="grid-template-columns:1fr 1fr;align-items:start">
+      <div>
+        <label for="fileInput" style="display:block;margin-bottom:6px;color:var(--tx2);font-size:12px">选择文件（.json / .csv / .txt）</label>
+        <input type="file" id="fileInput" accept=".json,.csv,.txt" style="margin-bottom:10px">
+        <textarea class="code" id="pasteArea" placeholder="或直接粘贴数据：&#10;【仓库年份JSON】{&quot;data&quot;:[{&quot;code&quot;:&quot;2026147&quot;,&quot;date&quot;:&quot;2026-12-22&quot;,&quot;red&quot;:[1,5,9,16,28,33],&quot;blue&quot;:7}]}&#10;【CSV】期号,日期,红1..红6,蓝&#10;【纯文本】2026147 01 05 09 16 28 33 + 07"></textarea>
+      </div>
+      <div>
+        <div class="hint" style="margin-bottom:10px">
+          <b style="color:var(--tx)">支持三种格式：</b><br>
+          ① 该 GitHub 仓库的年份 JSON（data 数组含 code/date/red/blue）<br>
+          ② CSV：期号,日期,red1..red6,blue（参数字段顺序不限）<br>
+          ③ 纯文本行：<i>2026147|01,05,09,16,28,33|07</i> 或 <i>2026147 01 05 09 16 28 33 07</i><br><br>
+          <b style="color:var(--tx)">更新逻辑：</b>按期号匹配——新期号追加、已有期号覆盖、重复行去重。数据保存在本机浏览器 localStorage，不上传任何服务器。
+        </div>
+        <div id="importPreview" class="hide"></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+          <button class="btn" id="btnParse">解析预览</button>
+          <button class="btn sec" id="btnMerge" disabled style="background:var(--green);color:#04240f">合并入库</button>
+          <button class="btn sec" id="btnClearPaste">清空</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h3><span class="bar"></span>快速录入单期</h3>
+    <div class="form" style="grid-template-columns:130px 1fr auto">
+      <div class="fld"><label>期号</label><input type="text" id="qkCode" placeholder="2026147"></div>
+      <div class="fld"><label>号码（6 红 + 1 蓝，任意分隔）</label><input type="text" id="qkNums" placeholder="01 05 09 16 28 33 + 07"></div>
+      <div class="fld"><label>&nbsp;</label><button class="btn sec" id="btnQuick">手动添加</button></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3><span class="bar"></span>备份与重置</h3>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn sec" id="btnExport">导出全部数据 (JSON)</button>
+      <button class="btn warn" id="btnReset">重置为内置数据（清空本地更新）</button>
+    </div>
+  </div>
+</section>
+
+<!-- 统计画像 -->
+<section id="tab-stats" class="hide"><div id="statsRoot"></div></section>
+
+<!-- 生成号码 -->
+<section id="tab-gen" class="hide">
+  <div class="card">
+    <h3><span class="bar"></span>生成参数</h3>
+    <div class="form">
+      <div class="fld"><label>输出注数（1–100）</label><input type="number" id="genN" min="1" max="100" value="20"></div>
+      <div class="fld"><label>随机种子（留空 = 每次随机）</label><input type="number" id="genSeed" placeholder="如 20261222"></div>
+      <div class="fld"><label>生成策略</label>
+        <select id="genStrategy">
+          <option value="balanced">均衡（推荐）</option>
+          <option value="cold">冷号回补（避挤优先）</option>
+          <option value="hot">热号追随</option>
+        </select>
+      </div>
+      <div class="fld"><label>&nbsp;</label><button class="btn" id="btnGen">生成号码</button></div>
+    </div>
+    <div class="hint" style="margin-top:10px">
+      策略说明：<b>均衡</b>=从全部号码公平抽样后按得分筛选；<b>冷号回补</b>=抽样时向低频、久未开出的号码加权（降低与追热大众撞票）；
+      <b>热号追随</b>=抽样时向高频号码加权。三种策略<span style="color:var(--warn)">中奖概率完全相同</span>，区别只在号码风格。
+    </div>
+  </div>
+  <div class="card hide" id="genResultCard">
+    <h3><span class="bar"></span>推荐号码 <span id="genMeta" class="tag"></span></h3>
+    <div class="banner" style="margin:0 0 12px">
+      以下每一注的中奖概率均为 <b>1/17,721,088</b>。得分衡量「结构契合度 + 避挤程度」，<b>不衡量中奖概率</b>。得分高≠更容易中，只是结构更像历史主流、更不像大众票。
+    </div>
+    <div style="display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+      <button class="btn sec" id="btnCopy">复制为文本</button>
+      <button class="btn sec" id="btnCsv">导出 CSV</button>
+    </div>
+    <div style="overflow-x:auto"><table id="genTable"></table></div>
+  </div>
+</section>
+
+<!-- 回测自检 -->
+<section id="tab-back" class="hide">
+  <div class="card">
+    <h3><span class="bar"></span>回测说明（本软件最诚实的功能）</h3>
+    <div class="hint">
+      对最近 K 期中每一期，<b>只用该期之前</b>的数据跑本算法，得到一批随机候选号码的得分分布，然后看<b>真实开奖号码</b>落在什么名次——
+      如果算法真有预测力，真实开奖应稳定排在前列（百分位 &gt; 90%）；如果像数学家预期的那样毫无预测力，真实开奖的排名应围绕 <b>50%</b> 随机波动。
+    </div>
+  </div>
+  <div class="card">
+    <h3><span class="bar"></span>运行回测</h3>
+    <div class="form">
+      <div class="fld"><label>回测最近期数 K（≤20，越大越稳）</label><input type="number" id="backK" min="1" max="20" value="20"></div>
+      <div class="fld"><label>每期随机候选数 S（50–500）</label><input type="number" id="backS" min="50" max="500" value="150"></div>
+      <div class="fld"><label>&nbsp;</label><button class="btn" id="btnBack">开始回测</button></div>
+    </div>
+    <div class="progress hide" id="backProg"></div>
+    <div id="backResult"></div>
+  </div>
+</section>
+
+<div class="footer-note">本软件为本地单文件应用：数据与生成全程在本机完成，无任何网络请求。<br>彩票是娱乐，不是投资 —— 请勿投入超出承受能力的金钱。</div>
+</main>
+
+<script>
+/*
+ * 双色球量化分析核心算法（纯逻辑，无 DOM 依赖）
+ * 设计原则（诚实优先）：
+ *   1. 本算法不预测随机事件：每注中奖概率恒为 1/17,721,088。
+ *   2. 算法做两件真实存在的事：
+ *      a) 结构契合 —— 让输出号码的结构贴近历史开奖的主流形态（和值带/奇偶比/区间/连号）；
+ *      b) 避挤优化 —— 混入冷号与被大众冷落的结构，撞票时少分奖。
+ *   3. 一切"打分"都是可解释的启发式，任何分数都不代表更高的中奖概率。
+ */
+(function (global) {
+  'use strict';
+
+  // ---------- 基础工具 ----------
+
+  // 可复现随机数生成器 (mulberry32)
+  function makeRng(seed) {
+    let a = (seed >>> 0) || 1;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function sum(arr) { let s = 0; for (let i = 0; i < arr.length; i++) s += arr[i]; return s; }
+
+  function countPairs(reds) { // 相邻对（连号）对数
+    let p = 0;
+    for (let i = 0; i < 5; i++) if (reds[i + 1] - reds[i] === 1) p++;
+    return p;
+  }
+
+  function isValidTicket(reds, blue) {
+    if (!Array.isArray(reds) || reds.length !== 6) return false;
+    const s = new Set(reds);
+    if (s.size !== 6) return false;
+    for (const r of reds) if (!Number.isInteger(r) || r < 1 || r > 33) return false;
+    return Number.isInteger(blue) && blue >= 1 && blue <= 16;
+  }
+
+  // ---------- 数据解析（兼容三种格式：仓库 JSON / CSV / 纯文本行） ----------
+
+  // 从一行文本提取：期号、日期、7 个号码（6 红 + 1 蓝置尾）
+  function parseLine(line) {
+    const t = String(line).trim();
+    if (!t || t.charAt(0) === '#') return null;
+    let code = null, date = null;
+    const mCode = t.match(/(20\d{5})/);
+    if (mCode) code = mCode[1];
+    const mDate = t.match(/(\d{4}-\d{2}-\d{2})/);
+    if (mDate) date = mDate[1];
+    // 去掉期号与日期后，扫出全部 1-2 位数字
+    let rest = t;
+    if (code) rest = rest.replace(code, ' ');
+    if (date) rest = rest.replace(date, ' ');
+    const nums = [];
+    const re = /\d{1,2}/g;
+    let mm;
+    while ((mm = re.exec(rest)) !== null) {
+      const v = parseInt(mm[0], 10);
+      if (!isNaN(v)) nums.push(v);
+    }
+    if (nums.length < 7 || !code) return null;
+    const blue = nums[nums.length - 1];
+    const reds = nums.slice(0, 6).slice().sort((a, b) => a - b);
+    if (!isValidTicket(reds, blue)) return null;
+    return { code, date: date || '', red: reds, blue };
+  }
+
+  // 解析仓库年份 JSON：{"year":2026,"data":[{"code","date","red":[..],"blue"}]} 或裸数组
+  function parseYearJson(text) {
+    let obj;
+    try { obj = JSON.parse(text); } catch (e) { return { rows: [], errors: ['JSON 解析失败: ' + e.message] }; }
+    let arr = null;
+    if (Array.isArray(obj)) arr = obj;
+    else if (obj && Array.isArray(obj.data)) arr = obj.data;
+    else if (obj && typeof obj === 'object') {
+      for (const k of Object.keys(obj)) {
+        const v = obj[k];
+        if (Array.isArray(v)) { arr = v; break; }
+        if (v && Array.isArray(v.data)) { arr = v.data; break; }
+      }
+    }
+    if (!arr) return { rows: [], errors: ['未识别 JSON 结构（需含 data 数组）'] };
+    const rows = [], errors = [];
+    arr.forEach(function (d, i) {
+      if (!d) { errors.push('第' + (i + 1) + '条为空'); return; }
+      const code = String(d.code || d.issue || '');
+      if (!/^20\d{5}$/.test(code)) { errors.push('第' + (i + 1) + '条期号缺失'); return; }
+      let reds = Array.isArray(d.red) ? d.red : (Array.isArray(d.reds) ? d.reds : null);
+      let blue = Number.isInteger(d.blue) ? d.blue : (Number.isInteger(d.back) ? d.back : null);
+      if (d.winning && d.winning.red && d.winning.blue) { reds = reds || d.winning.red; blue = blue || d.winning.blue; }
+      if (!Array.isArray(reds)) { errors.push(code + ' 红球字段缺失'); return; }
+      reds = reds.map(Number).sort((a, b) => a - b);
+      if (!isValidTicket(reds, blue)) { errors.push(code + ' 号码不合法'); return; }
+      rows.push({ code, date: String(d.date || ''), red: reds, blue });
+    });
+    return { rows, errors };
+  }
+
+  // 智能导入：先试 JSON，失败则按行解析
+  function parseImport(text) {
+    const t = String(text || '').trim();
+    if (!t) return { rows: [], errors: ['输入为空'] };
+    if (t.charAt(0) === '{' || t.charAt(0) === '[') {
+      const r = parseYearJson(t);
+      if (r.rows.length > 0) return r;
+    }
+    const rows = [], errors = [];
+    const lines = t.split(/\r?\n/);
+    lines.forEach(function (ln, i) {
+      if (/期号|开奖|issue|red1/i.test(ln) && /蓝|blue/i.test(ln)) return; // CSV 表头
+      const row = parseLine(ln);
+      if (row) rows.push(row);
+      else if (ln.trim() && ln.trim().charAt(0) !== '#') errors.push('第' + (i + 1) + '行无法解析: ' + ln.trim().slice(0, 40));
+    });
+    return { rows, errors };
+  }
+
+  // 合并去重：按期号覆盖，code 升序
+  function mergeRows(existing, incoming) {
+    const map = new Map();
+    existing.forEach(r => map.set(r.code, r));
+    incoming.forEach(r => map.set(r.code, r)); // 新数据覆盖同号旧值
+    const out = Array.from(map.values());
+    out.sort((a, b) => (a.code < b.code ? -1 : 1));
+    return out;
+  }
+
+  // ---------- 统计画像 ----------
+
+  function percentile(sorted, q) {
+    if (!sorted.length) return 0;
+    const idx = Math.min(sorted.length - 1, Math.max(0, Math.round(q * (sorted.length - 1))));
+    return sorted[idx];
+  }
+
+  function computeStats(rows) {
+    if (!rows || rows.length < 50) throw new Error('数据不足（至少 50 期）');
+    const n = rows.length;
+    const redFreq = new Array(34).fill(0);
+    const blueFreq = new Array(17).fill(0);
+    const sums = [];
+    const oddDist = new Array(7).fill(0);
+    let pairZero = 0, pairOne = 0, pairTwoPlus = 0;
+    let zone222 = 0, zoneOk = 0;
+    const last = rows[n - 1];
+
+    for (const row of rows) {
+      let odd = 0;
+      for (const r of row.red) { redFreq[r]++; if (r % 2 === 1) odd++; }
+      oddDist[odd]++;
+      blueFreq[row.blue]++;
+      const s = sum(row.red);
+      sums.push(s);
+      const p = countPairs(row.red);
+      if (p === 0) pairZero++; else if (p === 1) pairOne++; else pairTwoPlus++;
+      let z1 = 0, z2 = 0, z3 = 0;
+      for (const r of row.red) { if (r <= 11) z1++; else if (r <= 22) z2++; else z3++; }
+      if (z1 === 2 && z2 === 2 && z3 === 2) zone222++;
+      else if (z1 >= 1 && z2 >= 1 && z3 >= 1 && z1 <= 3 && z2 <= 3 && z3 <= 3) zoneOk++;
+    }
+
+    // 遗漏：从最新一期向前找
+    const redOmit = new Array(34).fill(-1);
+    const blueOmit = new Array(17).fill(-1);
+    for (let i = n - 1; i >= 0; i--) {
+      const row = rows[i];
+      for (const r of row.red) if (redOmit[r] === -1) redOmit[r] = n - 1 - i;
+      if (blueOmit[row.blue] === -1) blueOmit[row.blue] = n - 1 - i;
+    }
+
+    const sortedSums = sums.slice().sort((a, b) => a - b);
+    const sumP10 = percentile(sortedSums, 0.10), sumP25 = percentile(sortedSums, 0.25);
+    const sumP50 = percentile(sortedSums, 0.50), sumP75 = percentile(sortedSums, 0.75);
+    const sumP90 = percentile(sortedSums, 0.90);
+
+    // 连号类别模态
+    const pairCats = [['0', pairZero], ['1', pairOne], ['2+', pairTwoPlus]];
+    pairCats.sort((a, b) => b[1] - a[1]);
+    const modalPair = parseInt(pairCats[0][0] === '2+' ? '2' : pairCats[0][0], 10);
+    const secondPair = parseFloat(pairCats[1][0] === '2+' ? '2' : pairCats[1][0]);
+
+    // 奇偶模态
+    let modalOdd = 3, bestOdd = -1;
+    for (let o = 0; o <= 6; o++) if (oddDist[o] > bestOdd) { bestOdd = oddDist[o]; modalOdd = o; }
+
+    // 冷号集合：红球频次最低 8 个；蓝球按遗漏排
+    const redRank = [];
+    for (let r = 1; r <= 33; r++) redRank.push([r, redFreq[r]]);
+    redRank.sort((a, b) => a[1] - b[1]);
+    const coldRedSet = new Set(redRank.slice(0, 8).map(x => x[0]));
+    const blueRank = [];
+    for (let b = 1; b <= 16; b++) blueRank.push([b, blueOmit[b]]);
+    blueRank.sort((a, b) => b[1] - a[1]);
+    const coldBlueTop5 = blueRank.slice(0, 5).map(x => x[0]);
+    const coldBlueTop10 = blueRank.slice(0, 10).map(x => x[0]);
+
+    return {
+      n, lastIssue: last.code, lastDate: last.date || '',
+      redFreq, blueFreq, redOmit, blueOmit,
+      sumP10, sumP25, sumP50, sumP75, sumP90,
+      oddDist, modalOdd,
+      pairDist: { zero: pairZero, one: pairOne, twoPlus: pairTwoPlus },
+      modalPair, secondPair,
+      zoneDist: { p222: zone222, ok: zoneOk, n },
+      coldRedSet, coldBlueTop5, coldBlueTop10,
+      sums
+    };
+  }
+
+  // 下一开奖日预测：从最后一期日期起，取其后第一个周二/四/日（本地时区）
+  function nextDrawDate(lastDate) {
+    const d = lastDate ? new Date(lastDate + 'T00:00:00') : new Date();
+    d.setHours(12, 0, 0, 0);
+    let guard = 0;
+    do { d.setDate(d.getDate() + 1); guard++; } while (guard < 10 && [2, 4, 0].indexOf(d.getDay()) === -1);
+    const y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, '0'), dd = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + dd;
+  }
+
+  // 全量历史 Set（撞号检查，可限窗口）
+  function buildHistSets(rows, windowSize) {
+    const list = rows.slice(-(windowSize || rows.length));
+    return list.map(r => new Set(r.red));
+  }
+
+  // ---------- 单注打分（可解释启发式） ----------
+
+  function scoreCandidate(reds, blue, stats, histSets) {
+    const s = sum(reds);
+    const sSum = (s >= stats.sumP25 && s <= stats.sumP75) ? 3
+      : (s >= stats.sumP10 && s <= stats.sumP90) ? 2 : 1;
+    const odd = reds.filter(x => x % 2 === 1).length;
+    const sOdd = odd === stats.modalOdd ? 3 : (odd === 2 || odd === 4) ? 2 : (odd === 1 || odd === 5) ? 1 : 0;
+    let z1 = 0, z2 = 0, z3 = 0;
+    for (const r of reds) { if (r <= 11) z1++; else if (r <= 22) z2++; else z3++; }
+    const sZone = (z1 === 2 && z2 === 2 && z3 === 2) ? 3
+      : (z1 >= 1 && z2 >= 1 && z3 >= 1 && z1 <= 3 && z2 <= 3 && z3 <= 3) ? 2
+      : (z1 === 4 || z2 === 4 || z3 === 4) ? 1 : 0;
+    const p = countPairs(reds);
+    const sPair = p === stats.modalPair ? 3 : p === stats.secondPair ? 2 : 1;
+    let coldCount = 0;
+    for (const r of reds) if (stats.coldRedSet.has(r)) coldCount++;
+    const sCold = Math.min(2, coldCount);
+    const sBlue = stats.coldBlueTop5.indexOf(blue) >= 0 ? 2
+      : stats.coldBlueTop10.indexOf(blue) >= 0 ? 1 : 0;
+    let overlap = 0;
+    if (histSets && histSets.length) {
+      let mx = 0;
+      for (const set of histSets) {
+        let o = 0;
+        for (const r of reds) if (set.has(r)) o++;
+        if (o > mx) mx = o;
+      }
+      overlap = mx;
+    }
+    const pen = overlap >= 5 ? -4 : 0;
+    const total = sSum + sOdd + sZone + sPair + sCold + sBlue + pen;
+    return {
+      reds: reds.slice(), blue, sum: s, odd, zones: [z1, z2, z3], pairs: p, overlap,
+      score: { sSum, sOdd, sZone, sPair, sCold, sBlue, pen },
+      total
+    };
+  }
+
+  // ---------- 生成器 ----------
+
+  function ballWeights(stats, strategy) {
+    const wr = new Array(34).fill(1), wb = new Array(17).fill(1);
+    if (strategy === 'cold') {
+      let fmax = 0, fmin = 99999;
+      for (let r = 1; r <= 33; r++) { if (stats.redFreq[r] > fmax) fmax = stats.redFreq[r]; if (stats.redFreq[r] < fmin) fmin = stats.redFreq[r]; }
+      const span = Math.max(1, fmax - fmin);
+      for (let r = 1; r <= 33; r++) wr[r] = 1 + 3 * (fmax - stats.redFreq[r]) / span;
+      let omax = 0;
+      for (let b = 1; b <= 16; b++) if (stats.blueOmit[b] > omax) omax = stats.blueOmit[b];
+      for (let b = 1; b <= 16; b++) wb[b] = 1 + 3 * stats.blueOmit[b] / Math.max(1, omax);
+    } else if (strategy === 'hot') {
+      let fmax = 0, fmin = 99999;
+      for (let r = 1; r <= 33; r++) { if (stats.redFreq[r] > fmax) fmax = stats.redFreq[r]; if (stats.redFreq[r] < fmin) fmin = stats.redFreq[r]; }
+      const span = Math.max(1, fmax - fmin);
+      for (let r = 1; r <= 33; r++) wr[r] = 1 + 3 * (stats.redFreq[r] - fmin) / span;
+      for (let b = 1; b <= 16; b++) wb[b] = 1 + 3 * stats.blueFreq[b] / Math.max(1, (function () { let m = 0; for (let x = 1; x <= 16; x++) if (stats.blueFreq[x] > m) m = stats.blueFreq[x]; return m; })());
+    }
+    return { wr, wb };
+  }
+
+  function weightedPick1(rng, n, weights) {
+    const pool = [];
+    for (let i = 1; i <= n; i++) {
+      const w = Math.max(1, Math.round((weights[i] || 1) * 10));
+      for (let k = 0; k < w; k++) pool.push(i);
+    }
+    return pool[Math.floor(rng() * pool.length)];
+  }
+
+  function weightedPick6(rng, n, weights) {
+    const out = [], pool = [];
+    for (let i = 1; i <= n; i++) {
+      const w = Math.max(1, Math.round((weights[i] || 1) * 10));
+      for (let k = 0; k < w; k++) pool.push(i);
+    }
+    while (out.length < 6) {
+      const idx = Math.floor(rng() * pool.length);
+      const v = pool[idx];
+      if (out.indexOf(v) === -1) out.push(v);
+      pool.splice(idx, 1);
+    }
+    return out.sort((a, b) => a - b);
+  }
+
+  function generatePredictions(opts) {
+    const nBets = Math.min(100, Math.max(1, opts.n || 5));
+    const seed = (opts.seed === undefined || opts.seed === null || opts.seed === '') ? Math.floor(Math.random() * 1e9) : Math.floor(Number(opts.seed)) || 1;
+    const strategy = opts.strategy === 'cold' || opts.strategy === 'hot' ? opts.strategy : 'balanced';
+    const stats = opts.stats;
+    const rng = makeRng(seed);
+    const { wr, wb } = ballWeights(stats, strategy);
+    const histSets = buildHistSets(opts.rows, opts.histWindow || 800);
+
+    const sampleCount = Math.max(400, nBets * 60);
+    const best = new Map(); // redKey -> candidate（同红球组合只留最高分）
+    for (let i = 0; i < sampleCount; i++) {
+      const reds = weightedPick6(rng, 33, wr);
+      const s = sum(reds);
+      if (s < 60 || s > 150) continue;
+      if (countPairs(reds) > 3) continue;
+      const blue = weightedPick1(rng, 16, wb);
+      const key = reds.join(',');
+      const c = scoreCandidate(reds, blue, stats, histSets);
+      if (!best.has(key) || best.get(key).total < c.total) best.set(key, c);
+    }
+    const pool = Array.from(best.values()).sort((a, b) => (b.total - a.total) || (a.overlap - b.overlap));
+
+    // 贪心选择 + 模式多样性 + 蓝球封顶
+    const picks = [];
+    const redKeys = new Set();
+    const blueCount = new Array(17).fill(0);
+    const patternCount = new Map();
+    const blueCap = Math.max(1, Math.ceil(nBets / 16)) + 1;
+    let capRelaxed = false;
+
+    while (picks.length < nBets) {
+      let chosen = null, chosenScore = -Infinity;
+      for (const c of pool) {
+        const key = c.reds.join(',');
+        if (redKeys.has(key)) continue;
+        if (!capRelaxed && blueCount[c.blue] >= blueCap) continue;
+        const pat = c.odd + ':' + c.zones.join('');
+        const used = patternCount.get(pat) || 0;
+        const adj = c.total + 0.4 - Math.min(2, used) * 0.25;
+        if (adj > chosenScore) { chosenScore = adj; chosen = c; }
+      }
+      if (!chosen) {
+        if (!capRelaxed) { capRelaxed = true; continue; }
+        break; // 池子耗尽（n 很大时）
+      }
+      redKeys.add(chosen.reds.join(','));
+      blueCount[chosen.blue]++;
+      const pat = chosen.odd + ':' + chosen.zones.join('');
+      patternCount.set(pat, (patternCount.get(pat) || 0) + 1);
+      picks.push(chosen);
+    }
+    return { bets: picks, seed, n: picks.length, strategy };
+  }
+
+  // ---------- 回测自检：模型对"下一期真实开奖"的排序，是否与随机无异 ----------
+
+  function backtest(rows, K, samplesPerDraw) {
+    const k = Math.min(K || 20, Math.max(1, rows.length - 320));
+    const S = samplesPerDraw || 150;
+    if (k < 1) throw new Error('历史数据不足，无法回测');
+    const results = [];
+    let percentSum = 0;
+    for (let i = rows.length - k; i < rows.length; i++) {
+      const before = rows.slice(0, i);
+      if (before.length < 300) continue;
+      const stats = computeStats(before);
+      const histSets = buildHistSets(before, 800);
+      const actual = rows[i];
+      const aScore = scoreCandidate(actual.red.slice().sort((x, y) => x - y), actual.blue, stats, histSets);
+      const rng = makeRng(1000 + i);
+      const { wr, wb } = ballWeights(stats, 'balanced');
+      let below = 0, equal = 0;
+      for (let s = 0; s < S; s++) {
+        const reds = weightedPick6(rng, 33, wr);
+        if (sum(reds) < 60 || sum(reds) > 150) { s--; continue; }
+        const blue = 1 + Math.floor(rng() * 16);
+        const t = scoreCandidate(reds, blue, stats, histSets).total;
+        if (t < aScore.total) below++;
+        else if (t === aScore.total) equal++;
+      }
+      const pct = (below + 0.5 * equal) / S;
+      percentSum += pct;
+      results.push({
+        code: actual.code, reds: actual.red.join(','), blue: actual.blue,
+        actualTotal: aScore.total, rankPct: Math.round(pct * 100)
+      });
+    }
+    const avg = results.length ? Math.round((percentSum / results.length) * 100) : 0;
+    // 期望 50%；小样本波动大，正常带放宽到 30–70
+    return { results, avgRankPct: avg, verdict: avg >= 30 && avg <= 70 ? '正常' : (avg < 30 ? '偏低' : '偏高') };
+  }
+
+  const api = {
+    makeRng, countPairs, isValidTicket, parseLine, parseYearJson, parseImport,
+    mergeRows, computeStats, nextDrawDate, buildHistSets, scoreCandidate,
+    generatePredictions, backtest, ballWeights, weightedPick6, sum
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  global.SSQCore = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+'use strict';
+// ==================== 数据层 ====================
+const RAW_DATA = `2003001|10,11,12,13,26,28|11|2003-02-23
+2003002|04,09,19,20,21,26|12|2003-02-27
+2003003|01,07,10,23,28,32|16|2003-03-02
+2003004|04,06,07,10,13,25|03|2003-03-06
+2003005|04,06,15,17,30,31|16|2003-03-09
+2003006|01,03,10,21,26,27|06|2003-03-13
+2003007|01,09,19,21,23,26|07|2003-03-16
+2003008|05,08,09,14,17,23|08|2003-03-20
+2003009|05,09,18,20,22,30|09|2003-03-23
+2003010|01,02,08,13,17,24|13|2003-03-27
+2003011|04,05,11,12,30,32|15|2003-03-30
+2003012|02,12,16,17,27,30|12|2003-04-03
+2003013|08,13,17,21,23,32|12|2003-04-06
+2003014|03,05,07,08,21,31|02|2003-04-10
+2003015|04,11,19,25,26,32|13|2003-04-13
+2003016|11,17,28,30,31,33|06|2003-04-17
+2003017|05,08,18,23,25,31|06|2003-04-20
+2003018|05,16,19,20,25,28|13|2003-04-24
+2003019|04,08,12,13,16,33|09|2003-04-27
+2003020|07,10,25,26,27,32|04|2003-05-01
+2003021|14,15,18,25,26,30|01|2003-05-04
+2003022|02,07,11,12,14,32|08|2003-05-08
+2003023|01,10,20,22,26,31|02|2003-05-11
+2003024|02,07,15,17,22,30|14|2003-05-15
+2003025|01,05,11,13,14,27|12|2003-05-18
+2003026|08,13,15,26,29,31|16|2003-05-22
+2003027|01,11,14,17,27,28|15|2003-05-25
+2003028|06,13,16,20,28,32|07|2003-05-29
+2003029|02,07,15,26,29,32|10|2003-06-01
+2003030|02,06,13,14,23,27|07|2003-06-05
+2003031|11,17,20,22,28,32|01|2003-06-08
+2003032|04,11,25,27,29,30|13|2003-06-12
+2003033|01,07,14,20,27,30|10|2003-06-15
+2003034|08,13,14,16,23,25|14|2003-06-19
+2003035|03,04,05,08,10,11|08|2003-06-22
+2003036|07,21,24,25,27,28|15|2003-06-26
+2003037|09,14,17,18,26,32|07|2003-06-29
+2003038|05,07,08,24,25,27|16|2003-07-03
+2003039|03,05,23,24,27,32|03|2003-07-06
+2003040|04,05,06,12,14,23|16|2003-07-10
+2003041|02,03,17,18,24,25|11|2003-07-13
+2003042|03,05,07,10,15,20|07|2003-07-17
+2003043|02,08,10,19,20,32|13|2003-07-20
+2003044|02,05,09,16,32,33|15|2003-07-24
+2003045|03,07,14,15,17,32|03|2003-07-27
+2003046|07,08,10,11,17,26|11|2003-07-31
+2003047|03,17,26,28,32,33|16|2003-08-03
+2003048|10,12,20,28,30,31|09|2003-08-07
+2003049|03,06,07,13,24,25|15|2003-08-10
+2003050|02,08,17,23,24,26|13|2003-08-14
+2003051|04,13,15,17,24,27|01|2003-08-17
+2003052|01,12,13,23,30,31|11|2003-08-21
+2003053|15,19,20,21,28,29|13|2003-08-24
+2003054|02,05,09,21,31,33|12|2003-08-28
+2003055|06,13,16,21,28,31|16|2003-08-31
+2003056|08,17,21,26,28,29|07|2003-09-04
+2003057|18,19,24,25,30,31|16|2003-09-07
+2003058|09,11,16,28,32,33|02|2003-09-11
+2003059|02,03,05,06,18,30|04|2003-09-14
+2003060|02,04,06,17,21,28|11|2003-09-18
+2003061|03,05,20,21,28,32|02|2003-09-21
+2003062|01,06,12,19,20,32|14|2003-09-25
+2003063|05,08,09,14,21,33|11|2003-09-28
+2003064|04,06,08,12,15,30|01|2003-10-02
+2003065|06,15,16,17,30,33|11|2003-10-05
+2003066|03,07,08,20,24,32|14|2003-10-09
+2003067|05,11,12,13,27,31|10|2003-10-12
+2003068|09,19,25,27,32,33|11|2003-10-16
+2003069|07,11,16,19,26,28|11|2003-10-19
+2003070|01,02,04,17,18,19|08|2003-10-23
+2003071|09,11,12,14,15,33|11|2003-10-26
+2003072|03,06,08,11,19,27|11|2003-10-30
+2003073|02,12,14,21,23,30|13|2003-11-02
+2003074|02,12,19,22,27,32|01|2003-11-06
+2003075|16,17,19,22,31,33|11|2003-11-09
+2003076|01,13,16,18,20,29|02|2003-11-13
+2003077|04,12,16,22,24,25|06|2003-11-16
+2003078|07,12,23,26,29,30|11|2003-11-20
+2003079|12,15,22,23,26,31|04|2003-11-23
+2003080|09,20,24,25,28,30|10|2003-11-27
+2003081|01,02,14,26,29,30|07|2003-11-30
+2003082|07,17,18,19,30,31|14|2003-12-04
+2003083|01,03,14,18,26,28|01|2003-12-07
+2003084|02,06,07,10,17,33|03|2003-12-11
+2003085|01,04,11,12,19,27|14|2003-12-14
+2003086|05,12,16,18,26,30|13|2003-12-18
+2003087|02,03,04,05,24,28|13|2003-12-21
+2003088|03,10,21,22,24,33|12|2003-12-25
+2003089|18,19,21,26,27,33|16|2003-12-28
+2004001|01,02,03,07,10,25|07|2004-01-01
+2004002|10,12,18,22,30,31|11|2004-01-04
+2004003|03,05,06,17,26,33|08|2004-01-08
+2004004|10,19,22,23,25,29|09|2004-01-11
+2004005|09,11,13,16,17,18|07|2004-01-15
+2004006|04,12,18,20,23,32|06|2004-01-18
+2004007|04,12,17,20,25,28|09|2004-01-29
+2004008|01,07,10,22,32,33|13|2004-02-01
+2004009|01,09,10,16,22,24|11|2004-02-05
+2004010|06,07,08,13,14,19|15|2004-02-08
+2004011|01,04,13,23,28,30|03|2004-02-12
+2004012|01,07,27,30,31,33|08|2004-02-15
+2004013|12,14,21,29,30,32|13|2004-02-19
+2004014|03,07,11,17,20,26|12|2004-02-22
+2004015|01,03,05,18,22,23|13|2004-02-26
+2004016|04,07,08,28,30,32|05|2004-02-29
+2004017|05,12,14,15,25,31|09|2004-03-04
+2004018|02,05,06,08,28,30|06|2004-03-07
+2004019|05,10,11,23,24,32|04|2004-03-11
+2004020|01,02,09,22,28,31|04|2004-03-14
+2004021|05,09,11,17,26,27|10|2004-03-18
+2004022|03,10,14,19,20,30|06|2004-03-21
+2004023|01,08,14,17,19,30|03|2004-03-25
+2004024|01,13,21,23,25,32|06|2004-03-28
+2004025|07,08,10,24,29,33|04|2004-04-01
+2004026|04,10,14,18,28,32|15|2004-04-04
+2004027|01,05,09,10,18,32|11|2004-04-08
+2004028|01,02,03,05,10,22|12|2004-04-11
+2004029|09,13,20,22,24,32|05|2004-04-15
+2004030|01,07,09,17,26,31|05|2004-04-18
+2004031|03,06,19,20,21,24|11|2004-04-22
+2004032|02,05,08,11,15,31|13|2004-04-25
+2004033|01,04,08,09,19,20|01|2004-04-29
+2004034|02,07,13,20,27,30|14|2004-05-02
+2004035|02,08,26,27,30,32|16|2004-05-06
+2004036|02,13,17,18,26,30|01|2004-05-09
+2004037|03,04,11,17,20,26|05|2004-05-13
+2004038|11,16,17,25,28,29|07|2004-05-16
+2004039|10,16,18,25,26,29|03|2004-05-20
+2004040|07,17,19,20,21,29|11|2004-05-23
+2004041|08,10,17,22,25,29|14|2004-05-27
+2004042|06,10,13,17,18,21|02|2004-05-30
+2004043|04,09,10,21,22,24|10|2004-06-03
+2004044|02,06,07,12,31,32|05|2004-06-06
+2004045|01,12,18,26,27,28|13|2004-06-10
+2004046|07,15,16,22,23,32|14|2004-06-13
+2004047|01,07,08,11,27,31|06|2004-06-17
+2004048|08,09,11,16,17,29|09|2004-06-20
+2004049|11,12,14,16,25,29|09|2004-06-24
+2004050|06,07,19,21,25,29|02|2004-06-27
+2004051|02,03,09,10,15,29|11|2004-07-01
+2004052|01,12,14,15,17,29|09|2004-07-04
+2004053|02,03,04,09,24,25|02|2004-07-08
+2004054|09,11,14,16,27,28|11|2004-07-11
+2004055|06,08,19,25,29,32|07|2004-07-15
+2004056|01,20,21,25,29,30|02|2004-07-18
+2004057|05,21,23,25,28,32|04|2004-07-22
+2004058|01,08,11,12,27,31|12|2004-07-25
+2004059|04,07,11,19,23,26|10|2004-07-29
+2004060|03,05,11,24,27,28|15|2004-08-01
+2004061|13,16,19,20,23,33|09|2004-08-05
+2004062|01,12,25,27,28,29|13|2004-08-08
+2004063|07,10,13,16,27,28|07|2004-08-12
+2004064|14,15,18,20,27,31|04|2004-08-15
+2004065|13,14,27,29,32,33|08|2004-08-19
+2004066|05,13,20,23,24,25|03|2004-08-22
+2004067|01,06,07,13,16,32|04|2004-08-24
+2004068|02,08,11,13,24,31|15|2004-08-26
+2004069|02,11,15,20,22,29|05|2004-08-29
+2004070|10,12,21,22,30,33|06|2004-08-31
+2004071|03,08,16,17,21,29|06|2004-09-02
+2004072|08,15,18,28,30,33|14|2004-09-05
+2004073|02,07,13,16,23,28|16|2004-09-07
+2004074|05,06,15,19,26,29|13|2004-09-09
+2004075|07,18,21,26,27,28|07|2004-09-12
+2004076|03,05,13,17,25,31|07|2004-09-14
+2004077|08,09,10,14,16,26|07|2004-09-16
+2004078|04,05,10,21,24,26|05|2004-09-19
+2004079|07,13,14,17,19,30|03|2004-09-21
+2004080|03,08,20,23,24,26|16|2004-09-24
+2004081|03,05,21,24,27,32|06|2004-09-26
+2004082|03,20,24,27,29,30|15|2004-09-28
+2004083|14,16,27,28,30,33|06|2004-09-30
+2004084|01,04,08,11,21,25|14|2004-10-03
+2004085|03,08,11,29,30,32|01|2004-10-05
+2004086|10,13,18,19,25,27|01|2004-10-07
+2004087|01,03,07,08,25,26|14|2004-10-10
+2004088|02,10,19,22,24,32|14|2004-10-12
+2004089|14,17,20,25,28,30|14|2004-10-14
+2004090|01,18,20,24,32,33|12|2004-10-17
+2004091|09,13,14,21,30,33|01|2004-10-19
+2004092|01,04,08,13,28,31|02|2004-10-21
+2004093|11,14,20,27,32,33|05|2004-10-24
+2004094|05,09,10,13,24,25|08|2004-10-26
+2004095|19,22,27,28,30,32|01|2004-10-28
+2004096|01,04,12,16,20,30|15|2004-10-31
+2004097|10,19,20,26,29,31|14|2004-11-02
+2004098|03,12,13,25,26,31|03|2004-11-04
+2004099|05,10,21,22,26,33|02|2004-11-07
+2004100|06,08,09,14,24,33|15|2004-11-09
+2004101|02,09,14,19,25,26|15|2004-11-11
+2004102|03,09,12,15,28,32|01|2004-11-14
+2004103|02,03,05,09,16,21|02|2004-11-16
+2004104|07,11,17,18,24,29|05|2004-11-18
+2004105|07,09,10,21,23,30|12|2004-11-21
+2004106|10,15,23,26,28,29|12|2004-11-23
+2004107|01,08,12,13,18,20|07|2004-11-25
+2004108|08,13,14,27,28,31|12|2004-11-28
+2004109|06,08,10,17,30,31|14|2004-11-30
+2004110|14,19,20,21,22,31|11|2004-12-02
+2004111|11,16,18,20,26,31|02|2004-12-05
+2004112|09,13,15,21,26,33|06|2004-12-07
+2004113|08,10,23,25,31,32|07|2004-12-09
+2004114|01,06,09,17,21,22|01|2004-12-12
+2004115|02,16,20,30,31,33|01|2004-12-14
+2004116|01,03,05,08,14,33|03|2004-12-16
+2004117|01,03,07,14,24,25|07|2004-12-19
+2004118|03,04,07,12,30,31|15|2004-12-21
+2004119|06,09,18,20,25,33|06|2004-12-23
+2004120|07,08,18,21,27,32|10|2004-12-26
+2004121|07,13,16,18,30,32|10|2004-12-28
+2004122|03,11,14,22,24,31|15|2004-12-30
+2005001|01,07,08,23,27,28|14|2005-01-02
+2005002|06,09,20,26,28,33|14|2005-01-04
+2005003|09,12,15,19,22,31|16|2005-01-06
+2005004|01,04,08,09,22,23|03|2005-01-09
+2005005|05,09,20,26,28,33|15|2005-01-11
+2005006|02,04,05,15,21,31|16|2005-01-13
+2005007|07,15,17,20,23,33|15|2005-01-16
+2005008|11,19,22,27,32,33|11|2005-01-18
+2005009|02,17,22,27,29,31|14|2005-01-20
+2005010|08,10,11,18,25,26|01|2005-01-23
+2005011|09,11,13,15,22,30|15|2005-01-25
+2005012|02,03,06,16,22,31|05|2005-01-27
+2005013|07,08,16,19,20,24|06|2005-01-30
+2005014|13,19,21,23,30,32|05|2005-02-01
+2005015|04,08,09,16,17,29|15|2005-02-03
+2005016|01,05,06,12,16,30|15|2005-02-06
+2005017|02,06,10,25,27,31|03|2005-02-08
+2005018|01,03,06,22,23,25|06|2005-02-17
+2005019|06,11,12,13,19,22|08|2005-02-20
+2005020|14,16,19,20,25,29|05|2005-02-22
+2005021|02,06,24,26,30,31|16|2005-02-24
+2005022|08,10,12,21,32,33|04|2005-02-27
+2005023|10,15,19,20,21,25|12|2005-03-01
+2005024|05,09,14,27,31,32|13|2005-03-03
+2005025|01,07,10,11,13,32|07|2005-03-06
+2005026|06,12,14,20,25,26|07|2005-03-08
+2005027|01,03,04,06,21,32|15|2005-03-10
+2005028|04,09,22,25,26,32|10|2005-03-13
+2005029|02,14,21,22,27,30|14|2005-03-15
+2005030|01,05,09,14,22,28|05|2005-03-17
+2005031|04,10,16,20,23,32|07|2005-03-20
+2005032|05,15,19,20,25,29|03|2005-03-22
+2005033|07,08,12,14,19,20|07|2005-03-24
+2005034|05,17,18,25,28,32|09|2005-03-27
+2005035|12,16,21,28,29,30|14|2005-03-29
+2005036|12,19,20,21,26,31|15|2005-03-31
+2005037|07,12,14,22,24,32|16|2005-04-03
+2005038|04,07,11,20,27,28|16|2005-04-05
+2005039|02,16,18,19,21,29|09|2005-04-07
+2005040|01,12,21,24,30,32|13|2005-04-10
+2005041|02,11,16,23,24,29|03|2005-04-12
+2005042|11,16,21,26,27,30|15|2005-04-14
+2005043|04,05,06,07,08,32|05|2005-04-17
+2005044|01,06,16,17,18,22|09|2005-04-19
+2005045|01,07,10,15,18,20|10|2005-04-21
+2005046|09,16,18,20,22,24|05|2005-04-24
+2005047|02,03,05,07,08,27|15|2005-04-26
+2005048|06,07,08,10,16,28|02|2005-04-28
+2005049|02,03,08,10,25,27|12|2005-05-01
+2005050|02,09,12,20,26,32|13|2005-05-03
+2005051|03,06,14,19,20,21|02|2005-05-05
+2005052|01,02,14,17,30,32|01|2005-05-08
+2005053|04,07,10,14,27,29|09|2005-05-10
+2005054|05,13,17,18,21,29|14|2005-05-12
+2005055|05,20,22,30,32,33|09|2005-05-15
+2005056|12,17,19,27,29,31|09|2005-05-17
+2005057|05,06,10,15,30,31|13|2005-05-19
+2005058|04,06,10,21,25,26|10|2005-05-22
+2005059|07,11,14,18,24,29|07|2005-05-24
+2005060|09,12,21,25,31,33|13|2005-05-26
+2005061|05,09,14,21,23,24|01|2005-05-29
+2005062|02,07,11,12,20,23|07|2005-05-31
+2005063|02,11,13,18,22,30|04|2005-06-02
+2005064|10,18,23,27,30,32|08|2005-06-04
+2005065|12,16,17,21,22,23|16|2005-06-07
+2005066|02,04,10,11,25,28|05|2005-06-09
+2005067|03,12,16,20,21,26|16|2005-06-12
+2005068|01,08,10,13,25,33|13|2005-06-14
+2005069|07,09,21,24,31,33|12|2005-06-16
+2005070|03,04,08,14,16,26|04|2005-06-19
+2005071|04,08,12,14,16,22|10|2005-06-21
+2005072|06,10,19,20,24,33|11|2005-06-23
+2005073|01,06,08,09,18,20|01|2005-06-26
+2005074|06,09,18,20,26,29|09|2005-06-28
+2005075|11,13,14,16,18,31|14|2005-06-30
+2005076|04,09,11,22,25,28|13|2005-07-03
+2005077|08,17,22,24,32,33|16|2005-07-05
+2005078|03,11,15,20,26,32|11|2005-07-07
+2005079|03,09,20,24,25,28|05|2005-07-10
+2005080|01,12,14,26,27,32|16|2005-07-12
+2005081|02,04,10,12,26,30|03|2005-07-14
+2005082|01,07,11,14,19,20|12|2005-07-17
+2005083|03,05,09,14,16,30|13|2005-07-19
+2005084|01,02,07,15,19,20|03|2005-07-21
+2005085|08,09,13,14,20,22|12|2005-07-24
+2005086|07,11,12,24,27,29|12|2005-07-26
+2005087|08,09,15,16,23,26|08|2005-07-28
+2005088|01,03,07,18,20,24|07|2005-07-31
+2005089|05,19,20,23,26,31|12|2005-08-02
+2005090|01,09,21,25,29,32|03|2005-08-04
+2005091|01,11,12,15,26,27|13|2005-08-07
+2005092|08,13,19,26,28,31|10|2005-08-09
+2005093|04,06,17,23,25,29|14|2005-08-11
+2005094|03,05,09,23,27,33|03|2005-08-14
+2005095|09,12,18,21,28,29|05|2005-08-16
+2005096|04,05,17,18,26,33|04|2005-08-18
+2005097|05,10,23,27,28,30|15|2005-08-21
+2005098|12,15,19,22,31,33|01|2005-08-23
+2005099|10,13,16,22,24,31|09|2005-08-25
+2005100|02,04,09,14,16,31|03|2005-08-28
+2005101|09,16,19,21,22,24|12|2005-08-30
+2005102|02,05,06,14,24,31|12|2005-09-01
+2005103|04,07,16,18,23,30|07|2005-09-04
+2005104|02,04,21,23,30,33|09|2005-09-06
+2005105|04,15,23,30,32,33|03|2005-09-08
+2005106|01,11,13,24,26,31|13|2005-09-11
+2005107|09,10,20,24,25,26|11|2005-09-13
+2005108|03,10,12,24,29,30|06|2005-09-15
+2005109|03,05,13,15,17,31|04|2005-09-18
+2005110|07,10,16,19,24,25|09|2005-09-20
+2005111|03,07,15,16,19,29|09|2005-09-22
+2005112|04,12,22,28,29,30|16|2005-09-25
+2005113|15,18,20,22,26,27|03|2005-09-27
+2005114|06,07,10,15,21,27|06|2005-09-29
+2005115|03,12,18,23,30,33|02|2005-10-02
+2005116|04,06,08,14,15,30|10|2005-10-04
+2005117|06,17,22,27,28,32|03|2005-10-06
+2005118|04,09,12,15,26,31|16|2005-10-09
+2005119|01,07,11,18,20,22|02|2005-10-11
+2005120|01,06,13,18,30,32|14|2005-10-13
+2005121|01,07,20,25,31,32|12|2005-10-16
+2005122|01,04,07,14,30,32|09|2005-10-18
+2005123|11,12,13,17,18,25|07|2005-10-20
+2005124|05,06,10,19,31,33|11|2005-10-23
+2005125|06,14,18,28,31,32|03|2005-10-25
+2005126|02,08,13,19,25,26|09|2005-10-27
+2005127|04,06,11,14,23,25|12|2005-10-30
+2005128|02,04,14,23,29,33|15|2005-11-01
+2005129|05,10,14,20,27,33|03|2005-11-03
+2005130|03,05,09,15,20,25|16|2005-11-06
+2005131|02,07,10,11,12,24|03|2005-11-08
+2005132|02,04,10,18,27,29|15|2005-11-10
+2005133|01,07,14,16,18,25|11|2005-11-13
+2005134|04,13,14,18,26,30|01|2005-11-15
+2005135|01,05,13,15,21,25|11|2005-11-17
+2005136|05,14,16,18,25,27|13|2005-11-20
+2005137|03,09,15,23,25,33|12|2005-11-22
+2005138|03,05,06,11,20,22|13|2005-11-24
+2005139|02,07,20,23,32,33|10|2005-11-27
+2005140|04,06,07,08,12,17|07|2005-11-29
+2005141|03,05,08,12,16,19|15|2005-12-01
+2005142|07,10,12,17,22,29|05|2005-12-04
+2005143|03,10,15,17,20,32|08|2005-12-06
+2005144|01,08,14,15,19,27|09|2005-12-08
+2005145|03,07,08,17,20,28|15|2005-12-11
+2005146|07,11,19,20,24,28|02|2005-12-13
+2005147|06,07,15,27,28,30|10|2005-12-15
+2005148|03,15,17,23,24,29|13|2005-12-18
+2005149|11,16,21,23,25,32|07|2005-12-20
+2005150|03,07,10,14,18,20|02|2005-12-22
+2005151|04,11,12,13,19,30|05|2005-12-25
+2005152|01,05,12,14,21,27|03|2005-12-27
+2005153|04,05,07,21,26,29|01|2005-12-29
+2006001|01,12,15,19,21,28|03|2006-01-01
+2006002|07,13,16,21,26,28|09|2006-01-03
+2006003|02,04,05,06,16,20|12|2006-01-05
+2006004|04,08,17,27,28,31|07|2006-01-08
+2006005|03,19,20,24,26,27|11|2006-01-10
+2006006|08,21,22,23,26,32|14|2006-01-12
+2006007|04,16,18,27,32,33|07|2006-01-15
+2006008|03,05,09,18,28,32|16|2006-01-17
+2006009|05,06,08,20,26,30|06|2006-01-19
+2006010|04,06,12,19,27,29|08|2006-01-22
+2006011|05,07,08,14,27,31|11|2006-01-24
+2006012|09,11,13,27,31,33|10|2006-01-26
+2006013|01,05,06,12,16,21|11|2006-02-05
+2006014|06,14,26,29,32,33|07|2006-02-07
+2006015|02,03,09,15,29,32|03|2006-02-09
+2006016|01,07,13,17,23,30|16|2006-02-12
+2006017|03,04,08,31,32,33|02|2006-02-14
+2006018|01,13,14,17,24,26|05|2006-02-16
+2006019|04,06,13,22,26,32|07|2006-02-19
+2006020|05,09,21,23,26,29|06|2006-02-21
+2006021|01,02,05,20,21,22|09|2006-02-23
+2006022|02,03,04,13,16,27|13|2006-02-26
+2006023|04,13,14,19,23,28|08|2006-02-28
+2006024|02,07,09,11,21,27|06|2006-03-02
+2006025|03,04,17,19,24,32|05|2006-03-05
+2006026|01,02,18,22,29,32|03|2006-03-07
+2006027|06,08,11,14,16,27|15|2006-03-09
+2006028|05,07,14,16,17,27|04|2006-03-12
+2006029|03,04,07,09,14,19|08|2006-03-14
+2006030|08,13,15,17,20,32|14|2006-03-16
+2006031|03,10,12,16,31,32|14|2006-03-19
+2006032|05,18,20,24,26,31|09|2006-03-21
+2006033|15,20,22,23,27,31|06|2006-03-23
+2006034|02,10,15,16,17,33|13|2006-03-26
+2006035|03,09,13,21,27,29|13|2006-03-28
+2006036|04,07,10,16,17,21|09|2006-03-30
+2006037|02,12,23,24,25,32|14|2006-04-02
+2006038|02,14,17,19,22,30|10|2006-04-04
+2006039|16,19,22,28,31,32|03|2006-04-06
+2006040|15,22,25,26,28,33|03|2006-04-09
+2006041|03,10,16,18,21,28|04|2006-04-11
+2006042|03,16,23,26,28,31|11|2006-04-13
+2006043|05,12,13,16,23,32|03|2006-04-16
+2006044|02,10,18,21,30,31|05|2006-04-18
+2006045|06,07,10,14,20,21|04|2006-04-20
+2006046|13,18,23,29,31,32|08|2006-04-23
+2006047|02,17,20,22,28,32|03|2006-04-25
+2006048|09,13,19,25,29,32|12|2006-04-27
+2006049|06,10,12,13,17,20|03|2006-04-30
+2006050|02,06,12,15,25,31|07|2006-05-01
+2006051|02,06,07,17,27,30|16|2006-05-04
+2006052|11,24,26,27,30,32|03|2006-05-07
+2006053|01,11,17,27,28,31|02|2006-05-09
+2006054|03,05,07,10,28,30|04|2006-05-11
+2006055|04,05,28,29,31,33|11|2006-05-14
+2006056|11,13,15,21,23,25|08|2006-05-16
+2006057|03,04,17,18,21,31|08|2006-05-18
+2006058|01,12,22,23,24,25|14|2006-05-21
+2006059|05,10,15,17,27,29|11|2006-05-23
+2006060|05,15,19,23,30,32|14|2006-05-25
+2006061|05,13,17,19,25,30|11|2006-05-28
+2006062|18,22,23,24,26,30|01|2006-05-30
+2006063|04,05,15,21,23,24|08|2006-06-01
+2006064|03,12,14,21,24,28|11|2006-06-04
+2006065|04,08,17,28,29,30|13|2006-06-06
+2006066|06,08,11,18,30,33|05|2006-06-08
+2006067|07,08,11,16,17,24|13|2006-06-11
+2006068|03,07,10,14,30,33|10|2006-06-13
+2006069|05,16,20,22,29,30|08|2006-06-15
+2006070|02,03,11,13,20,27|02|2006-06-18
+2006071|05,11,12,19,29,31|01|2006-06-20
+2006072|02,03,05,20,21,24|08|2006-06-22
+2006073|05,13,16,18,27,29|12|2006-06-25
+2006074|01,03,15,19,25,33|04|2006-06-27
+2006075|10,21,22,23,25,33|11|2006-06-29
+2006076|04,10,17,21,29,32|14|2006-07-02
+2006077|08,09,12,13,19,33|09|2006-07-04
+2006078|03,05,17,22,31,33|12|2006-07-06
+2006079|06,11,13,17,20,32|08|2006-07-09
+2006080|15,17,20,22,26,29|09|2006-07-11
+2006081|14,16,18,21,22,32|04|2006-07-13
+2006082|03,13,15,23,28,29|09|2006-07-16
+2006083|07,09,18,19,26,29|10|2006-07-18
+2006084|01,12,17,21,25,28|12|2006-07-20
+2006085|02,06,18,21,24,25|08|2006-07-23
+2006086|04,06,10,24,26,31|06|2006-07-25
+2006087|04,05,08,09,12,30|05|2006-07-27
+2006088|03,11,20,24,25,26|01|2006-07-30
+2006089|01,13,16,18,19,22|01|2006-08-01
+2006090|02,11,15,20,23,29|11|2006-08-03
+2006091|07,08,12,21,22,24|07|2006-08-06
+2006092|02,08,11,16,20,21|14|2006-08-08
+2006093|02,12,16,18,19,23|05|2006-08-10
+2006094|15,16,17,18,24,33|13|2006-08-13
+2006095|01,03,17,20,21,29|16|2006-08-15
+2006096|01,05,09,13,18,33|14|2006-08-17
+2006097|11,14,15,20,26,27|12|2006-08-20
+2006098|06,07,10,11,18,23|16|2006-08-22
+2006099|09,12,18,23,24,27|05|2006-08-24
+2006100|01,11,18,26,30,32|03|2006-08-27
+2006101|09,12,20,26,27,28|16|2006-08-29
+2006102|01,04,13,19,20,24|11|2006-08-31
+2006103|12,14,15,25,28,31|06|2006-09-03
+2006104|03,07,22,27,28,31|11|2006-09-05
+2006105|05,12,14,15,20,31|01|2006-09-07
+2006106|02,12,14,19,28,33|10|2006-09-10
+2006107|01,06,08,13,17,30|07|2006-09-12
+2006108|02,06,08,20,24,30|09|2006-09-14
+2006109|01,05,17,18,23,26|13|2006-09-17
+2006110|09,12,14,18,27,33|13|2006-09-19
+2006111|01,08,11,16,17,22|15|2006-09-21
+2006112|04,09,13,15,31,33|11|2006-09-24
+2006113|05,14,17,18,28,33|02|2006-09-26
+2006114|08,10,14,20,27,29|16|2006-09-28
+2006115|01,10,20,26,28,29|15|2006-10-01
+2006116|05,16,21,22,32,33|09|2006-10-03
+2006117|06,14,20,22,23,26|09|2006-10-05
+2006118|01,03,07,08,10,30|05|2006-10-08
+2006119|01,02,14,20,27,30|02|2006-10-10
+2006120|06,08,14,15,24,33|09|2006-10-12
+2006121|03,04,06,27,31,33|06|2006-10-15
+2006122|04,05,06,08,22,24|03|2006-10-17
+2006123|02,03,20,25,28,32|06|2006-10-19
+2006124|12,13,14,18,31,32|13|2006-10-22
+2006125|15,19,23,30,32,33|06|2006-10-24
+2006126|02,08,13,16,24,33|09|2006-10-26
+2006127|03,04,11,17,19,30|01|2006-10-29
+2006128|04,15,21,30,31,33|05|2006-10-31
+2006129|09,14,18,22,27,29|12|2006-11-02
+2006130|01,12,21,22,30,32|02|2006-11-05
+2006131|03,04,09,22,26,33|01|2006-11-07
+2006132|06,14,22,26,30,33|01|2006-11-09
+2006133|04,06,20,25,29,31|03|2006-11-12
+2006134|10,13,18,26,28,30|12|2006-11-14
+2006135|04,19,21,22,23,31|04|2006-11-16
+2006136|11,15,17,21,22,24|05|2006-11-19
+2006137|10,14,17,21,27,31|09|2006-11-21
+2006138|04,09,11,17,18,26|08|2006-11-23
+2006139|07,08,14,21,23,25|05|2006-11-26
+2006140|01,08,11,18,19,23|05|2006-11-28
+2006141|16,18,22,23,25,31|11|2006-11-30
+2006142|10,16,19,22,26,27|16|2006-12-03
+2006143|01,15,20,29,31,32|08|2006-12-05
+2006144|04,10,13,16,22,29|06|2006-12-07
+2006145|02,07,23,26,28,31|07|2006-12-10
+2006146|03,09,13,23,28,30|05|2006-12-12
+2006147|01,04,15,17,27,31|01|2006-12-14
+2006148|04,08,12,13,23,29|01|2006-12-17
+2006149|02,03,05,11,15,32|15|2006-12-19
+2006150|08,09,12,18,25,27|12|2006-12-21
+2006151|01,03,04,06,16,22|08|2006-12-24
+2006152|01,14,20,25,27,31|15|2006-12-26
+2006153|01,07,11,20,30,33|10|2006-12-28
+2006154|07,14,18,20,30,33|13|2006-12-31
+2007001|02,04,09,10,20,26|14|2007-01-02
+2007002|05,06,14,20,21,22|01|2007-01-04
+2007003|05,09,11,12,22,27|15|2007-01-07
+2007004|03,07,10,13,25,33|10|2007-01-09
+2007005|01,05,06,16,24,30|12|2007-01-11
+2007006|06,10,14,22,26,27|11|2007-01-14
+2007007|04,12,15,17,22,32|14|2007-01-16
+2007008|01,04,05,18,19,25|10|2007-01-18
+2007009|02,04,14,15,25,27|15|2007-01-21
+2007010|03,08,14,17,30,32|05|2007-01-23
+2007011|03,10,15,25,28,33|16|2007-01-25
+2007012|03,05,07,21,26,28|04|2007-01-28
+2007013|05,15,18,27,29,32|05|2007-01-30
+2007014|01,13,16,20,24,26|09|2007-02-01
+2007015|03,04,08,18,22,30|15|2007-02-04
+2007016|01,18,20,22,26,33|05|2007-02-06
+2007017|05,09,10,24,25,32|14|2007-02-08
+2007018|01,12,18,20,21,26|11|2007-02-11
+2007019|04,11,16,23,29,31|14|2007-02-13
+2007020|05,10,16,20,28,31|14|2007-02-15
+2007021|03,06,09,11,25,31|13|2007-02-25
+2007022|02,04,07,10,18,27|10|2007-02-27
+2007023|03,07,13,17,32,33|02|2007-03-01
+2007024|08,09,17,25,27,32|06|2007-03-04
+2007025|03,16,18,22,23,26|03|2007-03-06
+2007026|01,04,14,16,26,29|10|2007-03-08
+2007027|02,03,09,22,24,27|11|2007-03-11
+2007028|03,08,13,20,29,30|11|2007-03-13
+2007029|06,08,09,11,19,21|10|2007-03-15
+2007030|03,16,21,22,27,30|04|2007-03-18
+2007031|04,06,10,12,19,31|01|2007-03-20
+2007032|04,08,16,24,30,32|16|2007-03-22
+2007033|03,04,11,17,18,28|09|2007-03-25
+2007034|02,09,12,14,23,25|16|2007-03-27
+2007035|01,04,08,12,29,31|06|2007-03-29
+2007036|03,14,21,23,30,31|10|2007-04-01
+2007037|10,11,16,23,31,33|16|2007-04-03
+2007038|03,11,14,19,21,30|05|2007-04-05
+2007039|06,07,19,24,27,29|01|2007-04-08
+2007040|13,14,15,19,24,30|10|2007-04-10
+2007041|01,03,09,11,26,31|12|2007-04-12
+2007042|03,13,16,19,32,33|08|2007-04-15
+2007043|03,08,10,11,14,30|05|2007-04-17
+2007044|09,13,20,21,24,32|08|2007-04-19
+2007045|01,12,18,21,28,30|10|2007-04-22
+2007046|02,06,07,09,19,26|14|2007-04-24
+2007047|02,04,16,18,23,30|06|2007-04-26
+2007048|02,11,12,15,17,28|12|2007-04-29
+2007049|04,14,18,19,31,33|02|2007-05-01
+2007050|01,05,08,13,18,25|02|2007-05-03
+2007051|03,14,16,26,27,33|13|2007-05-06
+2007052|02,03,07,08,26,29|07|2007-05-08
+2007053|10,13,16,17,18,27|11|2007-05-10
+2007054|01,03,16,18,23,28|05|2007-05-13
+2007055|02,06,11,22,28,29|02|2007-05-15
+2007056|14,17,21,29,31,32|12|2007-05-17
+2007057|05,11,18,19,20,21|09|2007-05-20
+2007058|07,08,10,13,25,27|07|2007-05-22
+2007059|01,03,04,06,07,29|14|2007-05-24
+2007060|01,02,08,16,19,29|05|2007-05-27
+2007061|01,06,07,11,20,23|05|2007-05-29
+2007062|08,17,20,29,30,33|09|2007-05-31
+2007063|10,15,17,24,26,28|12|2007-06-03
+2007064|02,06,09,16,21,23|16|2007-06-05
+2007065|04,07,19,21,25,31|07|2007-06-07
+2007066|05,11,16,24,32,33|08|2007-06-10
+2007067|06,11,13,17,21,23|11|2007-06-12
+2007068|11,18,19,22,23,28|01|2007-06-14
+2007069|03,04,11,12,14,32|12|2007-06-17
+2007070|06,08,15,17,18,30|12|2007-06-19
+2007071|01,06,14,21,30,31|09|2007-06-21
+2007072|02,04,08,13,14,33|16|2007-06-24
+2007073|05,09,11,19,28,31|02|2007-06-26
+2007074|08,13,15,25,27,28|03|2007-06-28
+2007075|13,16,17,22,30,32|03|2007-07-01
+2007076|06,12,15,16,20,31|02|2007-07-03
+2007077|06,08,14,21,28,29|02|2007-07-05
+2007078|04,06,07,23,25,32|01|2007-07-08
+2007079|03,04,14,20,21,25|14|2007-07-10
+2007080|01,08,16,18,19,29|04|2007-07-12
+2007081|09,14,15,19,24,33|13|2007-07-15
+2007082|05,15,17,18,25,32|15|2007-07-17
+2007083|11,14,18,20,21,26|05|2007-07-19
+2007084|06,10,12,14,20,27|10|2007-07-22
+2007085|02,12,17,19,29,30|12|2007-07-24
+2007086|05,08,14,22,27,29|16|2007-07-26
+2007087|01,03,04,05,08,21|09|2007-07-29
+2007088|02,04,10,28,29,33|06|2007-07-31
+2007089|03,07,08,15,19,28|03|2007-08-02
+2007090|05,11,13,27,30,31|02|2007-08-05
+2007091|02,11,17,30,31,32|07|2007-08-07
+2007092|14,18,22,23,24,33|09|2007-08-09
+2007093|05,10,13,15,19,29|02|2007-08-12
+2007094|03,05,18,19,24,32|02|2007-08-14
+2007095|01,06,08,18,29,32|07|2007-08-16
+2007096|09,10,20,22,30,32|08|2007-08-19
+2007097|04,08,13,18,26,30|11|2007-08-21
+2007098|02,03,05,11,19,20|12|2007-08-23
+2007099|03,04,14,27,31,33|05|2007-08-26
+2007100|08,18,27,29,30,32|06|2007-08-28
+2007101|15,16,18,21,22,30|14|2007-08-30
+2007102|04,06,08,18,20,33|11|2007-09-02
+2007103|07,09,25,27,30,32|01|2007-09-04
+2007104|02,08,12,14,20,32|04|2007-09-06
+2007105|02,07,10,17,23,29|14|2007-09-09
+2007106|12,18,21,24,25,29|08|2007-09-11
+2007107|02,08,09,18,24,28|10|2007-09-13
+2007108|03,07,12,13,20,33|02|2007-09-16
+2007109|01,04,07,08,13,14|04|2007-09-18
+2007110|02,04,07,15,24,28|03|2007-09-20
+2007111|02,09,10,12,13,17|11|2007-09-23
+2007112|07,11,14,16,25,32|11|2007-09-25
+2007113|04,18,23,25,26,31|10|2007-09-27
+2007114|05,12,15,24,27,33|05|2007-09-30
+2007115|01,05,10,16,20,26|02|2007-10-02
+2007116|03,05,07,11,17,27|13|2007-10-04
+2007117|03,07,09,10,26,32|01|2007-10-07
+2007118|04,10,16,18,25,32|15|2007-10-09
+2007119|03,08,11,13,25,31|12|2007-10-11
+2007120|06,07,11,12,18,25|01|2007-10-14
+2007121|03,10,21,22,27,28|06|2007-10-16
+2007122|04,07,19,24,26,32|09|2007-10-18
+2007123|01,13,15,23,28,32|02|2007-10-21
+2007124|03,07,13,16,19,32|16|2007-10-23
+2007125|03,05,18,20,27,33|01|2007-10-25
+2007126|09,10,19,23,26,31|09|2007-10-28
+2007127|06,09,13,16,24,28|11|2007-10-30
+2007128|09,10,19,21,27,31|05|2007-11-01
+2007129|05,07,20,21,22,30|08|2007-11-04
+2007130|03,05,09,11,27,31|04|2007-11-06
+2007131|03,05,07,16,22,27|05|2007-11-08
+2007132|01,09,16,21,22,23|05|2007-11-11
+2007133|03,06,07,11,13,33|10|2007-11-13
+2007134|01,04,10,13,18,25|15|2007-11-15
+2007135|01,11,16,26,31,33|16|2007-11-18
+2007136|01,02,18,21,25,29|14|2007-11-20
+2007137|03,07,08,18,20,22|03|2007-11-22
+2007138|02,03,15,17,19,25|16|2007-11-25
+2007139|06,10,12,14,16,22|06|2007-11-27
+2007140|01,05,16,21,22,26|11|2007-11-29
+2007141|02,03,04,06,17,31|08|2007-12-02
+2007142|11,20,25,26,27,30|08|2007-12-04
+2007143|01,06,22,23,24,26|04|2007-12-06
+2007144|08,14,23,25,28,32|16|2007-12-09
+2007145|08,09,11,12,25,31|11|2007-12-11
+2007146|04,18,22,24,26,30|09|2007-12-13
+2007147|03,07,18,24,26,27|04|2007-12-16
+2007148|03,09,16,17,23,28|07|2007-12-18
+2007149|01,17,19,22,28,30|03|2007-12-20
+2007150|03,05,11,13,19,24|05|2007-12-23
+2007151|01,06,10,11,23,25|02|2007-12-25
+2007152|11,17,21,29,30,33|08|2007-12-27
+2007153|01,04,19,20,25,31|15|2007-12-30
+2008001|02,04,07,09,14,29|03|2008-01-01
+2008002|03,04,18,22,25,29|09|2008-01-03
+2008003|06,08,11,13,17,19|12|2008-01-06
+2008004|04,08,22,23,27,29|08|2008-01-08
+2008005|03,05,15,22,24,25|15|2008-01-10
+2008006|01,14,16,18,22,27|14|2008-01-13
+2008007|01,13,17,22,23,30|11|2008-01-15
+2008008|02,15,16,23,26,27|07|2008-01-17
+2008009|09,21,29,30,31,32|16|2008-01-20
+2008010|03,08,11,17,21,27|09|2008-01-22
+2008011|02,14,17,21,30,32|03|2008-01-24
+2008012|03,04,05,16,20,30|13|2008-01-27
+2008013|02,08,15,16,22,28|10|2008-01-29
+2008014|03,09,11,17,21,31|14|2008-01-31
+2008015|06,08,11,16,29,33|03|2008-02-03
+2008016|03,12,14,21,29,33|13|2008-02-05
+2008017|02,05,07,17,20,22|02|2008-02-14
+2008018|02,05,06,23,26,33|13|2008-02-17
+2008019|02,09,11,17,27,31|05|2008-02-19
+2008020|03,10,13,15,28,30|03|2008-02-21
+2008021|09,12,19,20,26,28|15|2008-02-24
+2008022|12,18,20,24,28,32|05|2008-02-26
+2008023|08,16,18,25,26,32|02|2008-02-28
+2008024|11,20,21,26,28,30|13|2008-03-02
+2008025|08,16,17,18,19,21|14|2008-03-04
+2008026|05,17,19,27,29,32|03|2008-03-06
+2008027|15,18,19,23,24,26|13|2008-03-09
+2008028|01,13,21,26,29,32|10|2008-03-11
+2008029|01,09,14,22,29,32|12|2008-03-13
+2008030|06,15,18,19,20,28|11|2008-03-16
+2008031|03,06,11,15,21,31|13|2008-03-18
+2008032|05,14,16,21,23,28|13|2008-03-20
+2008033|12,17,18,30,31,33|04|2008-03-23
+2008034|03,05,09,11,21,29|09|2008-03-25
+2008035|07,11,14,17,18,29|16|2008-03-27
+2008036|02,06,13,18,23,28|16|2008-03-30
+2008037|01,12,22,24,28,31|06|2008-04-01
+2008038|03,09,10,11,15,19|13|2008-04-03
+2008039|01,07,10,13,22,29|01|2008-04-06
+2008040|06,13,22,25,27,28|09|2008-04-08
+2008041|08,11,20,22,23,27|04|2008-04-10
+2008042|03,04,09,11,12,24|01|2008-04-13
+2008043|03,10,16,22,27,33|14|2008-04-15
+2008044|05,07,09,20,26,29|09|2008-04-17
+2008045|01,10,13,21,29,32|04|2008-04-20
+2008046|15,16,18,24,28,33|15|2008-04-22
+2008047|09,12,13,14,20,22|10|2008-04-24
+2008048|11,18,21,27,30,32|01|2008-04-27
+2008049|03,10,12,13,19,25|04|2008-04-29
+2008050|01,11,19,24,26,27|03|2008-05-01
+2008051|01,04,08,10,13,33|11|2008-05-04
+2008052|02,10,17,23,29,31|10|2008-05-06
+2008053|06,12,19,20,21,27|04|2008-05-08
+2008054|02,06,16,17,20,25|07|2008-05-11
+2008055|11,16,19,23,26,31|04|2008-05-13
+2008056|08,13,22,23,25,30|07|2008-05-15
+2008057|19,20,21,26,28,30|08|2008-05-18
+2008058|01,12,21,27,29,31|11|2008-05-20
+2008059|02,06,15,29,31,32|16|2008-05-22
+2008060|06,07,08,17,30,32|03|2008-05-25
+2008061|01,02,05,12,26,31|06|2008-05-27
+2008062|06,08,13,17,24,27|15|2008-05-29
+2008063|05,09,11,14,16,17|15|2008-06-01
+2008064|01,02,07,09,12,18|12|2008-06-03
+2008065|05,13,15,19,30,31|05|2008-06-05
+2008066|07,12,21,22,29,30|08|2008-06-08
+2008067|10,11,15,19,26,33|13|2008-06-10
+2008068|05,07,17,23,27,29|07|2008-06-12
+2008069|05,08,17,20,26,30|10|2008-06-15
+2008070|05,06,12,15,18,33|13|2008-06-17
+2008071|01,06,21,26,27,28|09|2008-06-19
+2008072|01,05,10,18,22,30|09|2008-06-22
+2008073|01,09,13,22,28,33|08|2008-06-24
+2008074|01,11,15,19,20,24|09|2008-06-26
+2008075|01,08,14,18,22,30|03|2008-06-29
+2008076|02,05,07,11,13,18|11|2008-07-01
+2008077|04,12,22,26,30,33|09|2008-07-03
+2008078|06,13,16,26,30,33|01|2008-07-06
+2008079|03,04,05,10,20,32|09|2008-07-08
+2008080|04,14,22,25,29,32|14|2008-07-10
+2008081|02,12,13,18,25,31|04|2008-07-13
+2008082|04,08,10,12,21,26|09|2008-07-15
+2008083|07,08,09,18,29,32|09|2008-07-17
+2008084|04,07,13,20,29,30|16|2008-07-20
+2008085|01,04,12,20,24,29|15|2008-07-22
+2008086|04,05,10,26,27,30|12|2008-07-24
+2008087|01,07,26,29,30,31|06|2008-07-27
+2008088|01,06,08,16,17,23|05|2008-07-29
+2008089|03,06,11,16,22,27|11|2008-07-31
+2008090|02,07,14,18,19,24|01|2008-08-03
+2008091|03,12,14,23,31,32|10|2008-08-05
+2008092|01,03,18,27,28,30|05|2008-08-07
+2008093|04,10,12,16,26,28|07|2008-08-10
+2008094|01,04,15,16,23,28|14|2008-08-12
+2008095|03,08,14,21,28,29|03|2008-08-14
+2008096|06,08,12,24,27,31|14|2008-08-17
+2008097|03,06,08,09,16,17|13|2008-08-19
+2008098|06,07,10,11,15,30|01|2008-08-21
+2008099|10,15,16,22,23,24|07|2008-08-24
+2008100|08,14,17,21,27,28|14|2008-08-26
+2008101|09,17,21,26,28,30|04|2008-08-28
+2008102|03,07,12,21,25,32|05|2008-08-31
+2008103|01,12,16,18,22,33|04|2008-09-02
+2008104|03,06,08,17,24,31|01|2008-09-04
+2008105|05,17,19,27,28,32|02|2008-09-07
+2008106|14,19,25,27,29,30|15|2008-09-09
+2008107|06,13,18,22,27,32|04|2008-09-11
+2008108|09,10,15,17,23,30|12|2008-09-14
+2008109|04,07,09,16,21,28|10|2008-09-16
+2008110|10,16,22,23,29,31|02|2008-09-18
+2008111|17,18,21,25,31,32|06|2008-09-21
+2008112|05,13,14,19,22,23|06|2008-09-23
+2008113|06,09,10,12,17,22|09|2008-09-25
+2008114|04,09,20,24,25,31|14|2008-09-28
+2008115|02,12,13,14,17,18|06|2008-09-30
+2008116|03,07,21,22,24,29|14|2008-10-02
+2008117|03,05,07,10,14,33|07|2008-10-05
+2008118|04,09,16,27,31,33|01|2008-10-07
+2008119|05,07,09,15,24,29|07|2008-10-09
+2008120|10,11,22,24,26,33|02|2008-10-12
+2008121|02,22,23,27,31,32|06|2008-10-14
+2008122|02,08,11,14,19,26|15|2008-10-16
+2008123|10,11,15,16,25,29|02|2008-10-19
+2008124|01,07,10,13,21,22|03|2008-10-21
+2008125|10,11,12,15,26,29|09|2008-10-23
+2008126|04,11,12,14,20,30|13|2008-10-26
+2008127|05,08,19,22,27,30|13|2008-10-28
+2008128|01,05,19,20,27,33|05|2008-10-30
+2008129|01,03,18,24,25,32|15|2008-11-02
+2008130|01,12,18,28,30,32|06|2008-11-04
+2008131|02,12,15,18,22,32|08|2008-11-06
+2008132|09,13,16,25,27,33|08|2008-11-09
+2008133|08,11,16,19,24,26|11|2008-11-11
+2008134|10,15,19,20,28,32|02|2008-11-13
+2008135|05,14,15,16,19,21|15|2008-11-16
+2008136|05,09,10,12,18,28|02|2008-11-18
+2008137|01,04,24,28,29,33|09|2008-11-20
+2008138|07,14,19,23,25,32|04|2008-11-23
+2008139|08,09,19,23,25,26|07|2008-11-25
+2008140|07,14,16,29,30,31|14|2008-11-27
+2008141|03,13,20,25,29,33|15|2008-11-30
+2008142|05,06,10,13,17,28|15|2008-12-02
+2008143|12,17,18,19,26,27|06|2008-12-04
+2008144|02,05,10,27,29,33|15|2008-12-07
+2008145|07,13,18,22,26,29|02|2008-12-09
+2008146|07,08,17,19,31,32|10|2008-12-11
+2008147|07,08,14,22,26,33|02|2008-12-14
+2008148|03,05,09,22,26,28|09|2008-12-16
+2008149|10,14,22,28,29,33|02|2008-12-18
+2008150|04,19,22,24,29,32|02|2008-12-21
+2008151|06,08,10,14,17,19|06|2008-12-23
+2008152|01,04,06,22,26,30|08|2008-12-25
+2008153|01,04,18,21,24,30|16|2008-12-28
+2008154|02,05,07,21,22,26|08|2008-12-30
+2009001|04,21,23,24,30,31|04|2009-01-01
+2009002|10,14,17,25,29,33|14|2009-01-04
+2009003|02,03,06,15,25,30|02|2009-01-06
+2009004|03,11,13,17,28,31|03|2009-01-08
+2009005|01,03,08,15,17,21|13|2009-01-11
+2009006|06,12,18,20,26,33|02|2009-01-13
+2009007|01,05,12,23,25,26|15|2009-01-15
+2009008|04,15,16,22,32,33|02|2009-01-18
+2009009|08,15,21,30,31,33|02|2009-01-20
+2009010|03,10,17,19,20,24|02|2009-01-22
+2009011|02,04,13,14,18,23|15|2009-02-01
+2009012|05,11,14,17,18,28|01|2009-02-03
+2009013|04,08,09,21,26,27|09|2009-02-05
+2009014|03,06,09,14,15,18|02|2009-02-08
+2009015|02,04,06,15,17,32|05|2009-02-10
+2009016|02,07,13,16,20,33|03|2009-02-12
+2009017|06,14,15,19,25,26|08|2009-02-15
+2009018|02,05,06,19,27,30|15|2009-02-17
+2009019|06,17,19,20,26,27|04|2009-02-19
+2009020|03,05,07,10,19,23|13|2009-02-22
+2009021|01,04,05,17,24,27|09|2009-02-24
+2009022|05,08,09,10,11,18|08|2009-02-26
+2009023|01,06,07,15,24,30|08|2009-03-01
+2009024|01,03,17,23,30,33|12|2009-03-03
+2009025|10,20,22,23,26,33|11|2009-03-05
+2009026|11,15,17,18,20,30|16|2009-03-08
+2009027|02,07,11,16,27,32|06|2009-03-10
+2009028|03,06,12,15,23,26|10|2009-03-12
+2009029|12,13,15,22,23,29|13|2009-03-15
+2009030|08,14,24,26,28,32|07|2009-03-17
+2009031|01,02,03,15,30,33|01|2009-03-19
+2009032|09,11,12,19,27,32|06|2009-03-22
+2009033|07,08,13,14,29,30|06|2009-03-24
+2009034|09,12,18,21,22,26|07|2009-03-26
+2009035|06,15,21,26,29,31|05|2009-03-29
+2009036|06,09,18,23,32,33|07|2009-03-31
+2009037|02,06,15,18,20,31|03|2009-04-02
+2009038|12,13,15,23,28,32|05|2009-04-05
+2009039|05,12,14,15,21,27|03|2009-04-07
+2009040|04,07,10,20,26,30|12|2009-04-09
+2009041|01,08,23,26,28,33|08|2009-04-12
+2009042|08,16,22,23,27,30|11|2009-04-14
+2009043|04,09,10,15,18,26|07|2009-04-16
+2009044|11,14,16,18,26,30|01|2009-04-19
+2009045|03,04,06,23,30,32|01|2009-04-21
+2009046|16,20,21,26,29,30|09|2009-04-23
+2009047|06,08,11,15,21,22|16|2009-04-26
+2009048|03,07,11,15,17,31|01|2009-04-28
+2009049|09,12,14,20,30,31|06|2009-04-30
+2009050|13,21,24,29,30,32|04|2009-05-03
+2009051|06,10,13,16,21,23|07|2009-05-05
+2009052|09,11,15,19,21,30|08|2009-05-07
+2009053|07,12,18,19,22,28|04|2009-05-10
+2009054|16,17,23,26,31,32|11|2009-05-12
+2009055|03,04,18,22,24,29|11|2009-05-14
+2009056|04,09,10,18,29,32|08|2009-05-17
+2009057|05,07,10,14,17,25|11|2009-05-19
+2009058|05,08,10,15,23,26|09|2009-05-21
+2009059|03,07,13,23,27,30|11|2009-05-24
+2009060|07,13,17,26,32,33|04|2009-05-26
+2009061|10,11,13,16,19,30|03|2009-05-28
+2009062|10,19,20,21,23,32|10|2009-05-31
+2009063|02,05,11,26,30,32|16|2009-06-02
+2009064|01,02,14,23,28,29|15|2009-06-04
+2009065|08,12,20,22,30,33|02|2009-06-07
+2009066|02,15,19,24,31,32|04|2009-06-09
+2009067|04,10,16,23,28,30|05|2009-06-11
+2009068|06,11,18,20,25,30|05|2009-06-14
+2009069|03,05,12,18,21,23|02|2009-06-16
+2009070|01,02,09,10,21,31|10|2009-06-18
+2009071|04,05,23,26,31,32|06|2009-06-21
+2009072|01,03,12,20,21,29|04|2009-06-23
+2009073|09,16,17,18,22,27|14|2009-06-25
+2009074|05,10,16,19,23,28|13|2009-06-28
+2009075|01,13,15,17,20,30|05|2009-06-30
+2009076|09,18,19,25,28,31|06|2009-07-02
+2009077|01,09,14,16,28,32|16|2009-07-05
+2009078|05,07,12,14,15,20|13|2009-07-07
+2009079|02,09,16,21,30,31|13|2009-07-09
+2009080|01,11,13,25,32,33|06|2009-07-12
+2009081|04,05,06,25,29,30|03|2009-07-14
+2009082|11,15,18,21,27,29|02|2009-07-16
+2009083|02,08,12,18,24,28|04|2009-07-19
+2009084|04,09,11,20,32,33|13|2009-07-21
+2009085|04,08,12,17,20,30|03|2009-07-23
+2009086|11,12,13,18,23,32|11|2009-07-26
+2009087|06,11,13,20,28,32|06|2009-07-28
+2009088|04,07,11,15,16,17|02|2009-07-30
+2009089|02,03,07,11,19,32|04|2009-08-02
+2009090|07,09,14,20,23,30|14|2009-08-04
+2009091|03,08,11,14,25,29|04|2009-08-06
+2009092|02,06,07,14,18,31|08|2009-08-09
+2009093|01,11,20,31,32,33|01|2009-08-11
+2009094|03,16,22,25,26,33|14|2009-08-13
+2009095|08,09,14,28,31,33|15|2009-08-16
+2009096|01,26,27,31,32,33|03|2009-08-18
+2009097|07,13,24,26,28,32|14|2009-08-20
+2009098|03,14,15,20,23,30|02|2009-08-23
+2009099|08,09,18,20,25,29|09|2009-08-25
+2009100|02,11,17,27,30,33|11|2009-08-27
+2009101|01,02,05,10,19,24|14|2009-08-30
+2009102|03,05,07,08,14,31|10|2009-09-01
+2009103|06,11,17,20,23,24|09|2009-09-03
+2009104|20,22,26,29,30,32|16|2009-09-06
+2009105|02,08,10,16,27,30|15|2009-09-08
+2009106|01,02,15,18,20,29|04|2009-09-10
+2009107|07,08,20,23,28,29|05|2009-09-13
+2009108|04,10,17,28,32,33|02|2009-09-15
+2009109|05,06,07,14,25,28|01|2009-09-17
+2009110|04,10,13,15,19,30|14|2009-09-20
+2009111|02,04,07,14,15,25|15|2009-09-22
+2009112|06,07,18,24,30,32|09|2009-09-24
+2009113|04,12,20,25,28,29|16|2009-09-27
+2009114|03,05,11,12,31,32|11|2009-09-29
+2009115|02,09,13,15,19,24|03|2009-10-01
+2009116|05,17,21,25,27,32|14|2009-10-04
+2009117|05,09,15,21,26,31|13|2009-10-06
+2009118|12,16,25,26,27,31|05|2009-10-08
+2009119|06,07,10,12,15,21|05|2009-10-11
+2009120|01,02,08,12,16,30|16|2009-10-13
+2009121|02,04,06,10,25,30|09|2009-10-15
+2009122|07,14,16,27,29,32|01|2009-10-18
+2009123|09,13,20,22,25,28|14|2009-10-20
+2009124|03,04,22,23,28,30|10|2009-10-22
+2009125|06,07,08,22,26,27|12|2009-10-25
+2009126|03,05,06,10,19,23|15|2009-10-27
+2009127|02,11,12,14,15,16|04|2009-10-29
+2009128|05,08,15,16,26,32|01|2009-11-01
+2009129|06,07,16,17,24,25|07|2009-11-03
+2009130|02,03,07,12,13,30|11|2009-11-05
+2009131|16,23,25,26,32,33|05|2009-11-08
+2009132|04,14,15,21,23,30|07|2009-11-10
+2009133|05,09,13,18,20,32|01|2009-11-12
+2009134|03,05,12,15,28,33|06|2009-11-15
+2009135|01,03,14,19,30,33|16|2009-11-17
+2009136|01,04,14,22,30,33|01|2009-11-19
+2009137|08,12,14,15,17,21|01|2009-11-22
+2009138|04,07,14,26,32,33|14|2009-11-24
+2009139|01,05,15,17,27,29|02|2009-11-26
+2009140|04,05,11,18,22,33|12|2009-11-29
+2009141|02,13,21,28,29,31|09|2009-12-01
+2009142|07,11,15,19,20,24|13|2009-12-03
+2009143|05,09,11,17,23,28|10|2009-12-06
+2009144|01,05,10,17,18,29|12|2009-12-08
+2009145|03,05,11,15,26,33|11|2009-12-10
+2009146|03,09,16,20,22,33|15|2009-12-13
+2009147|06,08,10,18,22,32|16|2009-12-15
+2009148|06,12,15,22,29,32|10|2009-12-17
+2009149|01,03,16,18,22,29|04|2009-12-20
+2009150|04,06,07,16,19,20|04|2009-12-22
+2009151|06,08,10,16,25,30|14|2009-12-24
+2009152|03,04,19,21,27,28|05|2009-12-27
+2009153|06,07,08,20,21,25|10|2009-12-29
+2009154|01,07,12,14,18,25|16|2009-12-31
+2010001|07,17,18,27,29,32|13|2010-01-03
+2010002|03,06,07,23,30,33|13|2010-01-05
+2010003|14,22,26,27,28,31|04|2010-01-07
+2010004|01,12,13,16,23,28|07|2010-01-10
+2010005|03,05,06,08,17,18|14|2010-01-12
+2010006|03,05,07,13,14,18|05|2010-01-14
+2010007|14,22,27,28,30,33|14|2010-01-17
+2010008|05,07,13,15,18,30|14|2010-01-19
+2010009|01,09,13,21,24,32|06|2010-01-21
+2010010|07,08,12,15,22,26|08|2010-01-24
+2010011|07,08,14,22,24,30|07|2010-01-26
+2010012|02,08,13,14,25,33|10|2010-01-28
+2010013|01,02,03,16,18,23|12|2010-01-31
+2010014|01,03,07,14,26,28|02|2010-02-02
+2010015|01,04,16,21,23,28|06|2010-02-04
+2010016|02,08,10,12,30,33|16|2010-02-07
+2010017|01,03,06,11,12,23|11|2010-02-09
+2010018|11,28,29,30,32,33|02|2010-02-11
+2010019|02,10,22,24,26,27|06|2010-02-21
+2010020|05,06,14,22,24,26|09|2010-02-23
+2010021|02,09,16,17,19,25|04|2010-02-25
+2010022|01,02,18,29,31,32|02|2010-02-28
+2010023|02,09,11,22,24,27|11|2010-03-02
+2010024|07,16,26,27,29,31|14|2010-03-04
+2010025|04,05,07,10,13,25|11|2010-03-07
+2010026|02,04,05,08,19,22|12|2010-03-09
+2010027|03,04,15,25,26,30|13|2010-03-11
+2010028|01,03,06,12,16,32|12|2010-03-14
+2010029|01,05,14,16,17,22|03|2010-03-16
+2010030|03,06,10,16,25,31|05|2010-03-18
+2010031|05,07,13,24,25,28|04|2010-03-21
+2010032|08,18,21,28,29,33|08|2010-03-23
+2010033|08,10,11,12,25,29|09|2010-03-25
+2010034|06,11,13,22,25,32|12|2010-03-28
+2010035|09,10,11,18,19,21|10|2010-03-30
+2010036|06,13,14,28,29,30|08|2010-04-01
+2010037|03,16,19,21,24,26|06|2010-04-04
+2010038|01,06,07,11,13,16|01|2010-04-06
+2010039|08,17,21,23,25,32|12|2010-04-08
+2010040|12,19,24,25,30,32|11|2010-04-11
+2010041|03,05,13,19,25,29|12|2010-04-13
+2010042|03,06,11,20,31,32|10|2010-04-15
+2010043|04,10,19,22,28,33|04|2010-04-18
+2010044|03,09,21,23,27,31|05|2010-04-20
+2010045|02,03,04,13,20,29|01|2010-04-22
+2010046|11,12,21,23,27,32|05|2010-04-25
+2010047|03,10,13,20,21,32|15|2010-04-27
+2010048|01,06,08,10,23,33|02|2010-04-29
+2010049|01,06,10,26,27,28|02|2010-05-02
+2010050|07,21,22,26,28,30|11|2010-05-04
+2010051|04,17,23,27,28,32|03|2010-05-06
+2010052|01,02,19,23,27,29|10|2010-05-09
+2010053|03,22,24,27,28,30|14|2010-05-11
+2010054|01,06,08,12,14,25|06|2010-05-13
+2010055|02,03,13,19,20,23|08|2010-05-16
+2010056|01,02,03,08,13,32|07|2010-05-18
+2010057|05,11,12,19,25,32|05|2010-05-20
+2010058|01,04,11,17,19,29|12|2010-05-23
+2010059|01,09,11,12,18,30|10|2010-05-25
+2010060|01,08,15,18,22,27|09|2010-05-27
+2010061|02,04,16,19,22,26|12|2010-05-30
+2010062|11,13,15,20,31,33|03|2010-06-01
+2010063|02,06,10,17,23,24|03|2010-06-03
+2010064|08,14,25,26,30,31|11|2010-06-06
+2010065|02,07,08,17,30,32|12|2010-06-08
+2010066|01,03,21,22,31,32|07|2010-06-10
+2010067|01,07,10,14,21,25|01|2010-06-13
+2010068|03,13,18,20,23,28|13|2010-06-15
+2010069|12,14,20,22,24,32|11|2010-06-17
+2010070|08,13,23,27,31,33|07|2010-06-20
+2010071|05,13,14,17,20,26|01|2010-06-22
+2010072|06,08,22,23,30,31|01|2010-06-24
+2010073|01,16,20,23,27,31|02|2010-06-27
+2010074|02,10,17,18,19,29|15|2010-06-29
+2010075|05,09,12,13,15,22|14|2010-07-01
+2010076|01,12,14,29,31,32|15|2010-07-04
+2010077|02,08,14,20,21,24|09|2010-07-06
+2010078|01,03,09,11,17,23|12|2010-07-08
+2010079|08,11,12,14,18,22|02|2010-07-11
+2010080|08,10,13,14,16,23|16|2010-07-13
+2010081|02,03,09,24,26,27|05|2010-07-15
+2010082|01,08,13,14,27,31|02|2010-07-18
+2010083|02,20,21,22,23,31|12|2010-07-20
+2010084|02,10,14,18,20,30|03|2010-07-22
+2010085|01,08,12,13,24,27|08|2010-07-25
+2010086|05,21,28,29,30,31|08|2010-07-27
+2010087|01,08,16,17,25,30|10|2010-07-29
+2010088|05,06,15,23,27,30|12|2010-08-01
+2010089|07,08,09,16,23,26|01|2010-08-03
+2010090|01,06,10,15,25,31|14|2010-08-05
+2010091|06,13,16,20,22,24|16|2010-08-08
+2010092|03,13,19,27,28,30|02|2010-08-10
+2010093|09,10,19,28,32,33|06|2010-08-12
+2010094|03,05,07,27,31,32|10|2010-08-15
+2010095|09,11,16,17,25,27|14|2010-08-17
+2010096|07,12,21,23,24,28|03|2010-08-19
+2010097|10,16,18,21,24,26|01|2010-08-22
+2010098|01,03,08,16,29,33|07|2010-08-24
+2010099|03,04,17,24,27,30|06|2010-08-26
+2010100|01,06,12,22,23,26|08|2010-08-29
+2010101|04,09,18,21,25,26|06|2010-08-31
+2010102|04,11,16,20,22,29|10|2010-09-02
+2010103|06,09,14,17,20,33|09|2010-09-05
+2010104|07,17,23,24,27,32|02|2010-09-07
+2010105|01,08,09,19,21,31|11|2010-09-09
+2010106|02,06,08,15,26,29|16|2010-09-12
+2010107|08,12,15,17,22,33|16|2010-09-14
+2010108|02,04,08,20,23,24|07|2010-09-16
+2010109|04,15,18,25,29,32|15|2010-09-19
+2010110|01,03,12,24,26,27|01|2010-09-21
+2010111|04,07,08,13,17,18|10|2010-09-23
+2010112|01,08,18,24,29,30|16|2010-09-26
+2010113|05,10,15,18,20,28|10|2010-09-28
+2010114|01,08,11,15,17,25|01|2010-09-30
+2010115|01,22,24,25,29,33|15|2010-10-03
+2010116|05,09,10,20,22,26|07|2010-10-05
+2010117|01,08,20,22,24,28|01|2010-10-07
+2010118|05,08,11,13,15,25|05|2010-10-10
+2010119|07,17,25,27,30,31|09|2010-10-12
+2010120|01,02,05,06,10,29|16|2010-10-14
+2010121|08,11,13,18,25,30|15|2010-10-17
+2010122|02,09,12,16,25,27|06|2010-10-19
+2010123|06,12,15,18,29,32|10|2010-10-21
+2010124|02,06,08,11,12,25|02|2010-10-24
+2010125|06,07,13,23,28,29|09|2010-10-26
+2010126|03,13,18,20,27,28|05|2010-10-28
+2010127|01,04,08,17,25,33|01|2010-10-31
+2010128|04,11,19,20,24,28|12|2010-11-02
+2010129|04,08,14,25,28,32|16|2010-11-04
+2010130|01,02,07,15,21,31|16|2010-11-07
+2010131|05,06,15,16,19,26|06|2010-11-09
+2010132|02,10,12,18,24,33|15|2010-11-11
+2010133|03,09,17,21,26,32|01|2010-11-14
+2010134|09,15,16,22,27,28|06|2010-11-16
+2010135|04,10,13,25,26,30|10|2010-11-18
+2010136|04,10,23,24,26,33|10|2010-11-21
+2010137|07,09,10,13,19,33|06|2010-11-23
+2010138|01,21,23,24,26,30|05|2010-11-25
+2010139|11,13,18,20,26,31|09|2010-11-28
+2010140|01,12,13,18,26,29|15|2010-11-30
+2010141|02,03,07,18,23,27|06|2010-12-02
+2010142|02,16,18,23,26,27|10|2010-12-05
+2010143|09,16,18,26,30,31|14|2010-12-07
+2010144|02,03,08,15,19,21|11|2010-12-09
+2010145|03,21,24,27,28,31|08|2010-12-12
+2010146|01,17,18,22,25,32|01|2010-12-14
+2010147|02,08,15,18,24,30|03|2010-12-16
+2010148|01,03,07,18,23,27|12|2010-12-19
+2010149|02,07,08,16,25,30|09|2010-12-21
+2010150|02,17,18,23,29,30|06|2010-12-23
+2010151|02,13,14,17,19,26|14|2010-12-26
+2010152|04,09,17,21,25,31|01|2010-12-28
+2010153|03,06,12,19,30,31|13|2010-12-30
+2011001|03,09,20,24,26,32|10|2011-01-02
+2011002|06,08,12,17,28,33|05|2011-01-04
+2011003|13,14,21,22,23,27|04|2011-01-06
+2011004|04,06,08,10,13,26|05|2011-01-09
+2011005|06,09,12,14,20,22|13|2011-01-11
+2011006|01,03,05,13,16,18|05|2011-01-13
+2011007|01,09,17,24,26,31|05|2011-01-16
+2011008|10,12,13,17,24,31|15|2011-01-18
+2011009|17,18,23,24,25,26|04|2011-01-20
+2011010|01,04,05,09,15,19|13|2011-01-23
+2011011|01,12,18,19,21,24|10|2011-01-25
+2011012|07,08,11,13,15,26|13|2011-01-27
+2011013|01,03,13,16,21,22|08|2011-01-30
+2011014|05,07,10,11,23,26|16|2011-02-01
+2011015|03,06,13,26,27,29|07|2011-02-10
+2011016|03,04,16,17,22,29|13|2011-02-13
+2011017|02,06,15,23,26,33|08|2011-02-15
+2011018|13,15,18,28,30,33|01|2011-02-17
+2011019|02,04,12,19,32,33|16|2011-02-20
+2011020|12,16,17,19,24,30|05|2011-02-22
+2011021|01,02,14,18,25,31|08|2011-02-24
+2011022|02,07,14,16,17,21|05|2011-02-27
+2011023|02,03,06,21,22,25|05|2011-03-01
+2011024|05,07,10,19,26,31|14|2011-03-03
+2011025|08,25,26,31,32,33|09|2011-03-06
+2011026|07,08,17,19,21,26|12|2011-03-08
+2011027|13,18,21,22,25,26|01|2011-03-10
+2011028|01,04,05,14,16,17|01|2011-03-13
+2011029|01,04,09,10,20,31|07|2011-03-15
+2011030|02,09,19,24,25,33|10|2011-03-17
+2011031|16,17,24,28,29,32|12|2011-03-20
+2011032|03,05,07,13,14,15|15|2011-03-22
+2011033|02,08,12,13,19,29|04|2011-03-24
+2011034|13,14,17,19,24,31|08|2011-03-27
+2011035|13,14,18,20,27,31|02|2011-03-29
+2011036|02,11,20,22,24,31|05|2011-03-31
+2011037|01,03,04,06,17,25|11|2011-04-03
+2011038|02,14,15,19,23,24|12|2011-04-05
+2011039|03,07,10,16,24,29|13|2011-04-07
+2011040|05,11,14,24,26,28|13|2011-04-10
+2011041|04,10,12,13,30,32|13|2011-04-12
+2011042|05,13,15,17,19,21|15|2011-04-14
+2011043|04,13,14,17,25,31|04|2011-04-17
+2011044|03,14,16,26,27,31|09|2011-04-19
+2011045|02,16,17,20,26,32|08|2011-04-21
+2011046|09,17,18,26,29,30|08|2011-04-24
+2011047|04,13,23,25,27,33|14|2011-04-26
+2011048|10,14,18,25,26,27|15|2011-04-28
+2011049|01,11,17,18,27,31|14|2011-05-01
+2011050|04,05,19,22,28,29|15|2011-05-03
+2011051|01,07,11,14,15,16|14|2011-05-05
+2011052|04,05,08,19,27,28|08|2011-05-08
+2011053|03,06,10,12,22,30|15|2011-05-10
+2011054|08,11,16,17,22,33|08|2011-05-12
+2011055|08,13,16,17,29,32|16|2011-05-15
+2011056|13,16,19,20,23,25|10|2011-05-17
+2011057|04,06,20,21,26,33|02|2011-05-19
+2011058|07,18,22,30,32,33|06|2011-05-22
+2011059|24,26,27,29,31,33|16|2011-05-24
+2011060|10,11,13,21,27,31|01|2011-05-26
+2011061|02,03,08,13,19,21|03|2011-05-29
+2011062|04,08,09,10,29,30|03|2011-05-31
+2011063|04,06,13,15,18,19|05|2011-06-02
+2011064|03,06,07,29,30,33|02|2011-06-05
+2011065|04,16,23,25,27,29|03|2011-06-07
+2011066|04,06,14,17,30,32|12|2011-06-09
+2011067|17,19,20,24,25,27|12|2011-06-12
+2011068|03,07,10,15,19,24|10|2011-06-14
+2011069|02,13,16,18,24,30|12|2011-06-16
+2011070|01,03,05,12,21,28|12|2011-06-19
+2011071|01,02,15,22,28,30|02|2011-06-21
+2011072|01,06,10,11,18,27|12|2011-06-23
+2011073|03,04,05,12,17,21|14|2011-06-26
+2011074|02,21,26,28,29,32|01|2011-06-28
+2011075|07,09,10,12,31,32|13|2011-06-30
+2011076|06,19,21,26,32,33|13|2011-07-03
+2011077|01,07,08,15,26,29|10|2011-07-05
+2011078|03,05,13,20,22,29|09|2011-07-07
+2011079|03,14,15,16,24,29|05|2011-07-10
+2011080|02,07,09,25,31,32|09|2011-07-12
+2011081|06,14,19,23,25,32|12|2011-07-14
+2011082|07,16,17,20,25,26|04|2011-07-17
+2011083|07,16,18,24,28,29|06|2011-07-19
+2011084|09,10,12,16,18,32|15|2011-07-21
+2011085|03,06,11,21,24,31|10|2011-07-24
+2011086|06,07,09,12,17,24|09|2011-07-26
+2011087|02,03,04,05,18,28|01|2011-07-28
+2011088|03,09,17,20,21,29|04|2011-07-31
+2011089|01,02,11,24,29,30|12|2011-08-02
+2011090|02,05,14,18,21,25|16|2011-08-04
+2011091|09,15,21,23,28,30|03|2011-08-07
+2011092|05,10,17,26,31,32|04|2011-08-09
+2011093|04,07,11,13,23,30|09|2011-08-11
+2011094|09,11,12,17,18,19|05|2011-08-14
+2011095|03,07,08,10,23,24|05|2011-08-16
+2011096|01,04,07,13,14,19|15|2011-08-18
+2011097|09,17,19,20,21,26|16|2011-08-21
+2011098|03,07,20,21,22,32|05|2011-08-23
+2011099|10,12,13,21,26,27|14|2011-08-25
+2011100|07,11,21,23,31,32|05|2011-08-28
+2011101|06,10,19,23,29,31|06|2011-08-30
+2011102|01,05,13,21,27,31|11|2011-09-01
+2011103|04,05,10,13,15,16|12|2011-09-04
+2011104|09,10,16,20,25,29|09|2011-09-06
+2011105|04,06,23,25,27,28|01|2011-09-08
+2011106|02,11,12,14,24,32|14|2011-09-11
+2011107|04,09,16,17,22,29|15|2011-09-13
+2011108|02,17,22,26,29,33|10|2011-09-15
+2011109|01,03,09,15,16,33|15|2011-09-18
+2011110|12,14,21,26,28,33|12|2011-09-20
+2011111|01,03,05,20,25,27|04|2011-09-22
+2011112|03,05,16,18,23,24|15|2011-09-25
+2011113|06,10,11,25,32,33|05|2011-09-27
+2011114|01,14,15,16,30,32|09|2011-09-29
+2011115|07,08,09,12,17,33|16|2011-10-02
+2011116|01,07,11,12,17,27|05|2011-10-04
+2011117|08,10,19,26,28,30|04|2011-10-06
+2011118|05,06,11,14,20,21|10|2011-10-09
+2011119|09,12,14,19,28,32|01|2011-10-11
+2011120|04,14,17,28,30,33|07|2011-10-13
+2011121|04,14,22,25,32,33|02|2011-10-16
+2011122|10,12,18,26,27,31|03|2011-10-18
+2011123|01,04,05,14,19,28|16|2011-10-20
+2011124|09,18,19,26,31,32|16|2011-10-23
+2011125|03,10,15,24,27,32|08|2011-10-25
+2011126|03,07,13,18,23,26|16|2011-10-27
+2011127|16,19,22,23,27,29|11|2011-10-30
+2011128|09,11,14,17,19,23|12|2011-11-01
+2011129|07,10,11,21,23,26|06|2011-11-03
+2011130|07,14,18,23,25,32|15|2011-11-06
+2011131|02,07,09,17,21,25|01|2011-11-08
+2011132|02,05,12,13,25,33|07|2011-11-10
+2011133|12,14,20,21,25,31|16|2011-11-13
+2011134|01,02,06,07,30,31|10|2011-11-15
+2011135|12,13,17,20,25,26|12|2011-11-17
+2011136|02,04,06,20,22,31|07|2011-11-20
+2011137|02,11,18,23,30,33|13|2011-11-22
+2011138|01,05,15,24,28,32|07|2011-11-24
+2011139|08,20,24,27,30,31|03|2011-11-27
+2011140|04,18,20,22,27,29|06|2011-11-29
+2011141|02,04,06,19,24,29|11|2011-12-01
+2011142|12,15,16,26,29,31|02|2011-12-04
+2011143|07,08,12,14,15,30|16|2011-12-06
+2011144|01,02,09,10,16,24|03|2011-12-08
+2011145|02,04,14,15,26,30|04|2011-12-11
+2011146|11,23,26,28,32,33|10|2011-12-13
+2011147|04,08,12,17,18,30|10|2011-12-15
+2011148|05,14,22,23,25,26|14|2011-12-18
+2011149|04,05,06,07,23,31|16|2011-12-20
+2011150|08,10,12,15,22,27|13|2011-12-22
+2011151|07,11,16,19,31,33|10|2011-12-25
+2011152|04,10,11,12,21,26|13|2011-12-27
+2011153|05,08,09,10,20,25|13|2011-12-29
+2012001|01,04,05,09,15,17|06|2012-01-01
+2012002|02,03,07,09,10,32|13|2012-01-03
+2012003|03,06,08,24,29,31|09|2012-01-05
+2012004|01,05,10,11,21,23|16|2012-01-08
+2012005|07,09,18,27,31,33|06|2012-01-10
+2012006|02,22,25,29,32,33|08|2012-01-12
+2012007|10,17,19,27,28,32|04|2012-01-15
+2012008|01,12,20,23,24,29|08|2012-01-17
+2012009|04,16,24,26,27,33|11|2012-01-19
+2012010|01,03,13,19,25,26|10|2012-01-29
+2012011|04,14,15,16,20,26|05|2012-01-31
+2012012|15,17,18,20,23,27|01|2012-02-02
+2012013|06,08,24,29,30,32|13|2012-02-05
+2012014|01,02,05,16,28,30|12|2012-02-07
+2012015|01,03,06,10,21,23|15|2012-02-09
+2012016|02,05,12,17,22,25|08|2012-02-12
+2012017|06,09,14,19,25,28|10|2012-02-14
+2012018|03,05,06,22,26,32|15|2012-02-16
+2012019|07,14,18,20,22,30|16|2012-02-19
+2012020|03,08,12,18,23,29|11|2012-02-21
+2012021|01,15,16,18,22,30|03|2012-02-23
+2012022|04,08,12,24,26,27|04|2012-02-26
+2012023|05,09,15,23,24,33|02|2012-02-28
+2012024|04,12,19,21,25,28|13|2012-03-01
+2012025|03,08,09,17,25,27|06|2012-03-04
+2012026|03,07,09,15,24,25|16|2012-03-06
+2012027|04,16,22,25,30,31|12|2012-03-08
+2012028|10,15,20,21,28,30|11|2012-03-11
+2012029|04,07,15,25,26,28|03|2012-03-13
+2012030|09,10,17,18,21,31|08|2012-03-15
+2012031|04,16,22,24,27,31|03|2012-03-18
+2012032|01,02,10,17,22,24|04|2012-03-20
+2012033|02,03,15,16,17,27|04|2012-03-22
+2012034|02,03,08,23,32,33|16|2012-03-25
+2012035|09,11,12,21,24,26|05|2012-03-27
+2012036|02,11,13,18,19,26|09|2012-03-29
+2012037|05,14,19,24,28,33|09|2012-04-01
+2012038|09,10,11,15,19,33|16|2012-04-03
+2012039|01,02,05,13,22,29|08|2012-04-05
+2012040|03,08,09,22,25,31|10|2012-04-08
+2012041|08,11,15,20,24,32|02|2012-04-10
+2012042|05,06,11,19,24,28|16|2012-04-12
+2012043|02,09,11,21,26,33|03|2012-04-15
+2012044|06,09,10,14,22,25|03|2012-04-17
+2012045|08,11,20,21,27,30|09|2012-04-19
+2012046|04,12,19,20,23,33|06|2012-04-22
+2012047|06,07,11,16,32,33|11|2012-04-24
+2012048|01,05,14,22,24,30|10|2012-04-26
+2012049|04,12,13,19,20,32|02|2012-04-29
+2012050|07,13,15,17,19,24|11|2012-05-01
+2012051|02,12,14,17,30,31|09|2012-05-03
+2012052|02,03,05,06,20,24|04|2012-05-06
+2012053|04,15,22,25,27,33|04|2012-05-08
+2012054|06,14,18,20,30,33|14|2012-05-10
+2012055|04,06,13,20,24,28|01|2012-05-13
+2012056|04,07,14,17,26,31|10|2012-05-15
+2012057|03,05,19,21,27,31|04|2012-05-17
+2012058|03,06,15,20,25,26|04|2012-05-20
+2012059|04,13,21,22,26,31|01|2012-05-22
+2012060|07,10,13,16,17,29|01|2012-05-24
+2012061|03,08,11,12,14,18|14|2012-05-27
+2012062|02,13,16,17,20,31|07|2012-05-29
+2012063|02,10,17,19,24,27|12|2012-05-31
+2012064|05,10,11,16,23,24|11|2012-06-03
+2012065|08,10,18,19,27,31|14|2012-06-05
+2012066|01,02,09,26,29,33|12|2012-06-07
+2012067|04,05,10,21,26,30|16|2012-06-10
+2012068|05,17,22,26,32,33|10|2012-06-12
+2012069|08,10,11,18,20,29|06|2012-06-14
+2012070|02,03,04,24,31,32|11|2012-06-17
+2012071|03,04,19,21,22,23|08|2012-06-19
+2012072|02,03,07,09,13,30|06|2012-06-21
+2012073|04,07,09,10,17,27|05|2012-06-24
+2012074|15,16,18,19,28,32|08|2012-06-26
+2012075|04,06,22,23,29,32|11|2012-06-28
+2012076|11,18,22,27,29,30|15|2012-07-01
+2012077|02,04,13,18,26,28|12|2012-07-03
+2012078|08,15,22,24,28,33|12|2012-07-05
+2012079|06,07,12,24,30,33|12|2012-07-08
+2012080|04,09,14,15,16,27|03|2012-07-10
+2012081|02,05,10,24,25,29|06|2012-07-12
+2012082|02,04,11,18,22,29|06|2012-07-15
+2012083|04,09,14,15,26,33|04|2012-07-17
+2012084|02,10,20,26,28,29|14|2012-07-19
+2012085|05,17,24,30,31,33|05|2012-07-22
+2012086|08,09,13,15,22,23|08|2012-07-24
+2012087|03,10,11,13,14,22|09|2012-07-26
+2012088|03,05,23,24,27,31|15|2012-07-29
+2012089|03,07,10,13,14,25|11|2012-07-31
+2012090|02,13,20,25,29,30|11|2012-08-02
+2012091|01,05,07,08,19,21|16|2012-08-05
+2012092|06,13,17,18,28,32|03|2012-08-07
+2012093|03,05,19,21,24,33|13|2012-08-09
+2012094|06,09,14,16,23,33|15|2012-08-12
+2012095|17,24,27,28,29,30|02|2012-08-14
+2012096|04,07,11,16,29,33|07|2012-08-16
+2012097|05,08,13,14,19,22|06|2012-08-19
+2012098|02,12,19,26,29,31|09|2012-08-21
+2012099|08,12,15,16,21,27|16|2012-08-23
+2012100|05,07,15,18,25,33|10|2012-08-26
+2012101|09,12,17,18,20,33|02|2012-08-28
+2012102|13,25,27,28,29,30|15|2012-08-30
+2012103|04,09,11,14,32,33|02|2012-09-02
+2012104|04,05,09,10,19,28|03|2012-09-04
+2012105|06,13,14,15,17,30|04|2012-09-06
+2012106|13,14,20,22,23,32|16|2012-09-09
+2012107|11,12,15,24,25,31|09|2012-09-11
+2012108|01,09,12,13,19,28|13|2012-09-13
+2012109|02,12,24,26,29,31|03|2012-09-16
+2012110|03,07,10,13,22,32|09|2012-09-18
+2012111|02,09,10,20,22,31|13|2012-09-20
+2012112|08,15,20,21,27,31|06|2012-09-23
+2012113|03,06,09,13,18,32|06|2012-09-25
+2012114|01,06,11,26,27,29|15|2012-09-27
+2012115|03,08,20,24,26,32|14|2012-09-30
+2012116|03,21,26,29,31,32|03|2012-10-02
+2012117|13,15,18,20,24,28|09|2012-10-04
+2012118|05,06,07,12,15,28|11|2012-10-07
+2012119|12,20,25,26,27,28|13|2012-10-09
+2012120|01,04,20,24,28,29|16|2012-10-11
+2012121|01,07,08,20,23,24|11|2012-10-14
+2012122|12,13,19,22,28,29|11|2012-10-16
+2012123|08,10,16,25,28,33|09|2012-10-18
+2012124|06,07,21,25,27,33|11|2012-10-21
+2012125|08,12,13,26,29,33|01|2012-10-23
+2012126|03,05,12,15,23,24|07|2012-10-25
+2012127|01,09,11,21,26,32|08|2012-10-28
+2012128|05,09,12,29,30,31|05|2012-10-30
+2012129|01,07,09,17,21,29|01|2012-11-01
+2012130|01,03,15,20,22,31|03|2012-11-04
+2012131|06,18,19,26,28,32|12|2012-11-06
+2012132|07,12,16,17,21,25|10|2012-11-08
+2012133|01,08,11,20,21,29|02|2012-11-11
+2012134|02,05,06,07,13,23|15|2012-11-13
+2012135|02,05,07,08,11,17|16|2012-11-15
+2012136|02,07,08,17,21,28|11|2012-11-18
+2012137|01,02,04,06,13,17|07|2012-11-20
+2012138|01,07,16,17,19,21|14|2012-11-22
+2012139|08,19,21,24,28,31|15|2012-11-25
+2012140|14,18,27,30,31,33|15|2012-11-27
+2012141|03,05,08,19,20,27|09|2012-11-29
+2012142|05,18,22,28,29,31|06|2012-12-02
+2012143|07,08,18,25,30,32|06|2012-12-04
+2012144|03,10,12,13,27,30|04|2012-12-06
+2012145|05,20,26,27,28,33|03|2012-12-09
+2012146|01,05,07,13,29,32|13|2012-12-11
+2012147|02,12,15,23,24,32|09|2012-12-13
+2012148|03,06,11,17,21,31|07|2012-12-16
+2012149|01,05,13,25,26,32|13|2012-12-18
+2012150|09,11,17,23,24,26|07|2012-12-20
+2012151|05,14,24,25,26,32|01|2012-12-23
+2012152|10,12,18,22,28,29|07|2012-12-25
+2012153|04,05,11,21,27,28|10|2012-12-27
+2012154|05,07,12,16,28,32|04|2012-12-30
+2013001|06,08,14,15,24,25|06|2013-01-01
+2013002|01,16,18,22,28,30|12|2013-01-03
+2013003|22,23,26,27,28,33|09|2013-01-06
+2013004|06,10,16,20,27,32|08|2013-01-08
+2013005|01,13,14,25,31,32|12|2013-01-10
+2013006|09,10,13,17,22,30|13|2013-01-13
+2013007|02,09,15,22,26,32|01|2013-01-15
+2013008|03,08,17,21,25,32|15|2013-01-17
+2013009|01,04,09,13,16,23|02|2013-01-20
+2013010|01,09,11,17,32,33|12|2013-01-22
+2013011|03,12,17,24,27,29|09|2013-01-24
+2013012|06,14,17,22,28,29|02|2013-01-27
+2013013|05,06,13,19,22,28|09|2013-01-29
+2013014|02,04,05,17,19,20|08|2013-01-31
+2013015|05,06,07,11,13,18|15|2013-02-03
+2013016|02,05,06,12,14,28|05|2013-02-05
+2013017|04,06,12,30,31,32|09|2013-02-07
+2013018|02,08,13,28,29,30|05|2013-02-17
+2013019|01,02,05,16,20,26|06|2013-02-19
+2013020|01,07,08,12,16,21|01|2013-02-21
+2013021|01,06,17,19,26,31|11|2013-02-24
+2013022|02,04,07,09,15,20|07|2013-02-26
+2013023|03,06,15,18,30,32|05|2013-02-28
+2013024|04,05,13,23,27,30|09|2013-03-03
+2013025|16,17,18,24,25,30|08|2013-03-05
+2013026|04,11,14,15,22,31|11|2013-03-07
+2013027|01,02,04,12,21,24|12|2013-03-10
+2013028|07,08,14,25,26,28|13|2013-03-12
+2013029|06,07,10,19,23,29|12|2013-03-14
+2013030|07,14,18,25,26,29|06|2013-03-17
+2013031|03,13,14,15,21,33|03|2013-03-19
+2013032|04,21,25,29,30,33|03|2013-03-21
+2013033|05,06,13,17,19,28|01|2013-03-24
+2013034|06,15,20,22,26,33|09|2013-03-26
+2013035|01,14,15,17,26,30|02|2013-03-28
+2013036|04,05,09,27,29,31|13|2013-03-31
+2013037|02,15,18,27,28,32|14|2013-04-02
+2013038|09,10,12,14,15,19|11|2013-04-04
+2013039|01,02,14,15,24,29|06|2013-04-07
+2013040|02,04,10,12,17,30|10|2013-04-09
+2013041|02,10,12,17,23,24|05|2013-04-11
+2013042|01,08,12,13,15,33|03|2013-04-14
+2013043|03,06,14,15,17,25|16|2013-04-16
+2013044|03,05,11,18,26,28|06|2013-04-18
+2013045|06,07,08,14,23,31|12|2013-04-21
+2013046|03,16,19,20,24,26|06|2013-04-23
+2013047|01,08,11,17,27,30|12|2013-04-25
+2013048|10,13,17,28,30,32|04|2013-04-28
+2013049|10,13,14,16,21,32|14|2013-04-30
+2013050|03,07,13,18,22,25|03|2013-05-02
+2013051|08,12,15,19,28,29|02|2013-05-05
+2013052|06,07,14,21,22,24|13|2013-05-07
+2013053|03,12,13,22,30,33|14|2013-05-09
+2013054|03,04,08,14,21,28|14|2013-05-12
+2013055|08,18,19,22,27,32|06|2013-05-14
+2013056|03,12,25,26,28,29|16|2013-05-16
+2013057|13,16,19,23,26,28|05|2013-05-19
+2013058|08,11,17,21,23,24|05|2013-05-21
+2013059|03,10,18,24,27,29|09|2013-05-23
+2013060|05,07,10,13,19,20|15|2013-05-26
+2013061|05,06,07,12,13,18|12|2013-05-28
+2013062|01,06,07,19,22,27|02|2013-05-30
+2013063|10,15,18,20,23,31|12|2013-06-02
+2013064|01,09,13,22,25,32|12|2013-06-04
+2013065|07,18,19,23,29,30|02|2013-06-06
+2013066|01,03,16,17,20,32|07|2013-06-09
+2013067|01,04,09,15,22,30|06|2013-06-11
+2013068|02,07,13,20,25,27|06|2013-06-13
+2013069|07,16,17,18,30,33|06|2013-06-16
+2013070|02,03,09,10,28,30|06|2013-06-18
+2013071|05,12,21,23,26,28|09|2013-06-20
+2013072|02,08,11,14,19,33|09|2013-06-23
+2013073|02,09,13,17,20,28|11|2013-06-25
+2013074|03,06,08,14,19,32|03|2013-06-27
+2013075|04,06,09,25,30,33|14|2013-06-30
+2013076|14,23,24,26,29,30|03|2013-07-02
+2013077|09,14,23,24,26,29|03|2013-07-04
+2013078|03,05,17,18,26,27|15|2013-07-07
+2013079|07,13,17,19,22,26|13|2013-07-09
+2013080|10,11,12,23,28,32|16|2013-07-11
+2013081|01,04,10,13,21,31|13|2013-07-14
+2013082|04,13,14,20,22,30|06|2013-07-16
+2013083|05,06,12,14,19,23|09|2013-07-18
+2013084|05,07,09,11,20,21|03|2013-07-21
+2013085|02,08,12,14,16,32|16|2013-07-23
+2013086|02,04,11,13,16,26|11|2013-07-25
+2013087|02,13,19,23,24,28|05|2013-07-28
+2013088|09,15,20,21,22,24|14|2013-07-30
+2013089|04,08,12,19,21,25|13|2013-08-01
+2013090|02,05,11,23,24,29|08|2013-08-04
+2013091|04,14,24,25,28,31|10|2013-08-06
+2013092|07,11,15,21,26,31|06|2013-08-08
+2013093|01,02,08,26,29,31|14|2013-08-11
+2013094|02,04,14,18,20,22|07|2013-08-13
+2013095|01,06,15,19,28,29|10|2013-08-15
+2013096|01,02,22,28,29,30|15|2013-08-18
+2013097|05,14,17,22,23,25|07|2013-08-20
+2013098|07,15,18,19,20,26|14|2013-08-22
+2013099|05,11,20,21,26,31|03|2013-08-25
+2013100|04,08,11,14,16,20|11|2013-08-27
+2013101|05,07,09,23,27,32|01|2013-08-29
+2013102|02,04,05,06,08,16|03|2013-09-01
+2013103|02,04,09,13,18,20|07|2013-09-03
+2013104|01,02,04,15,17,28|11|2013-09-05
+2013105|01,11,23,27,31,32|09|2013-09-08
+2013106|09,11,23,30,31,32|06|2013-09-10
+2013107|07,09,11,17,28,31|11|2013-09-12
+2013108|16,21,22,28,31,32|05|2013-09-15
+2013109|09,23,24,27,29,32|08|2013-09-17
+2013110|15,17,18,21,29,32|13|2013-09-19
+2013111|01,02,03,06,08,33|13|2013-09-22
+2013112|01,06,12,13,22,31|07|2013-09-24
+2013113|04,07,11,17,24,33|09|2013-09-26
+2013114|04,06,17,21,23,33|07|2013-09-29
+2013115|03,12,16,17,18,27|08|2013-10-01
+2013116|12,15,21,26,32,33|07|2013-10-03
+2013117|09,12,13,24,27,33|16|2013-10-06
+2013118|02,03,17,22,32,33|16|2013-10-08
+2013119|05,15,20,22,26,32|09|2013-10-10
+2013120|05,06,13,18,23,31|11|2013-10-13
+2013121|04,05,06,07,25,27|07|2013-10-15
+2013122|07,10,13,15,26,27|11|2013-10-17
+2013123|01,02,06,11,17,25|02|2013-10-20
+2013124|03,09,15,23,25,30|07|2013-10-22
+2013125|04,06,08,18,25,28|16|2013-10-24
+2013126|04,10,19,27,31,33|16|2013-10-27
+2013127|02,03,13,20,22,33|14|2013-10-29
+2013128|07,13,17,19,25,31|08|2013-10-31
+2013129|05,06,10,14,27,31|14|2013-11-03
+2013130|01,03,15,16,31,33|08|2013-11-05
+2013131|04,06,12,17,19,26|09|2013-11-07
+2013132|20,21,22,23,25,27|12|2013-11-10
+2013133|04,07,12,19,22,25|01|2013-11-12
+2013134|01,17,18,19,25,29|10|2013-11-14
+2013135|09,23,24,25,29,31|12|2013-11-17
+2013136|04,06,14,16,18,26|06|2013-11-19
+2013137|04,17,19,23,24,27|10|2013-11-21
+2013138|04,15,16,24,27,28|03|2013-11-24
+2013139|07,08,11,13,21,27|08|2013-11-26
+2013140|01,05,12,13,21,22|10|2013-11-28
+2013141|03,04,05,25,30,31|04|2013-12-01
+2013142|11,12,14,20,22,29|14|2013-12-03
+2013143|12,18,21,22,27,32|11|2013-12-05
+2013144|05,07,12,19,27,31|02|2013-12-08
+2013145|06,10,13,16,23,24|15|2013-12-10
+2013146|08,20,25,30,32,33|01|2013-12-12
+2013147|02,15,16,17,19,30|08|2013-12-15
+2013148|06,11,12,14,17,22|01|2013-12-17
+2013149|09,18,25,26,30,32|11|2013-12-19
+2013150|01,15,16,25,26,29|10|2013-12-22
+2013151|03,09,10,19,28,33|09|2013-12-24
+2013152|04,06,14,16,18,29|05|2013-12-26
+2013153|08,11,13,18,28,33|10|2013-12-29
+2013154|07,11,14,19,24,29|05|2013-12-31
+2014001|03,09,15,20,27,29|01|2014-01-02
+2014002|04,21,23,31,32,33|04|2014-01-05
+2014003|06,10,11,28,30,33|12|2014-01-07
+2014004|01,04,19,22,24,25|15|2014-01-09
+2014005|15,18,23,27,32,33|04|2014-01-12
+2014006|03,04,07,17,21,27|14|2014-01-14
+2014007|08,10,12,14,18,28|14|2014-01-16
+2014008|05,14,16,21,29,30|12|2014-01-19
+2014009|08,09,19,20,25,32|16|2014-01-21
+2014010|05,07,08,20,31,33|11|2014-01-23
+2014011|09,10,13,14,21,32|02|2014-01-26
+2014012|01,08,11,19,21,24|08|2014-01-28
+2014013|05,09,13,15,17,21|13|2014-02-09
+2014014|04,09,19,22,25,29|15|2014-02-11
+2014015|02,11,19,30,32,33|09|2014-02-13
+2014016|02,03,07,13,21,24|08|2014-02-16
+2014017|04,06,07,14,25,26|10|2014-02-18
+2014018|13,17,18,21,30,33|15|2014-02-20
+2014019|02,10,15,19,20,21|07|2014-02-23
+2014020|09,14,17,23,24,25|15|2014-02-25
+2014021|08,10,15,17,22,29|12|2014-02-27
+2014022|04,06,07,10,21,26|16|2014-03-02
+2014023|07,09,13,17,21,22|10|2014-03-04
+2014024|08,10,16,20,23,30|09|2014-03-06
+2014025|01,05,10,14,16,30|16|2014-03-09
+2014026|01,02,05,06,11,23|14|2014-03-11
+2014027|08,10,14,16,30,31|01|2014-03-13
+2014028|06,16,21,27,30,32|05|2014-03-16
+2014029|02,07,14,16,21,29|14|2014-03-18
+2014030|12,18,19,23,24,30|10|2014-03-20
+2014031|04,10,16,17,21,27|14|2014-03-23
+2014032|01,02,14,22,29,33|07|2014-03-25
+2014033|05,13,23,28,32,33|12|2014-03-27
+2014034|01,03,04,08,25,31|06|2014-03-30
+2014035|07,08,09,17,32,33|06|2014-04-01
+2014036|01,07,08,09,11,22|03|2014-04-03
+2014037|06,13,14,24,25,30|07|2014-04-06
+2014038|04,07,22,23,24,33|16|2014-04-08
+2014039|03,11,15,19,20,31|07|2014-04-10
+2014040|03,04,06,11,12,15|08|2014-04-13
+2014041|07,11,16,18,21,22|02|2014-04-15
+2014042|12,15,20,25,28,33|14|2014-04-17
+2014043|02,05,09,14,24,33|09|2014-04-20
+2014044|04,09,21,27,28,33|12|2014-04-22
+2014045|02,04,09,11,19,22|15|2014-04-24
+2014046|02,10,11,17,18,22|10|2014-04-27
+2014047|08,10,11,12,19,29|15|2014-04-29
+2014048|06,09,16,17,24,25|16|2014-05-01
+2014049|06,07,16,17,23,32|06|2014-05-04
+2014050|03,17,23,25,26,32|13|2014-05-06
+2014051|10,16,19,21,23,24|13|2014-05-08
+2014052|09,13,15,28,30,33|08|2014-05-11
+2014053|14,17,19,22,26,31|02|2014-05-13
+2014054|01,04,05,11,29,30|14|2014-05-15
+2014055|02,09,14,19,21,30|04|2014-05-18
+2014056|01,11,18,20,28,29|01|2014-05-20
+2014057|02,04,12,18,23,31|08|2014-05-22
+2014058|02,03,12,13,14,25|11|2014-05-25
+2014059|05,08,12,13,23,25|13|2014-05-27
+2014060|03,05,14,18,25,33|06|2014-05-29
+2014061|02,14,17,27,28,31|08|2014-06-01
+2014062|06,09,15,24,25,26|09|2014-06-03
+2014063|03,08,17,21,22,31|16|2014-06-05
+2014064|02,09,15,16,29,32|14|2014-06-08
+2014065|03,04,05,08,10,22|06|2014-06-10
+2014066|02,05,15,17,18,21|16|2014-06-12
+2014067|01,06,07,17,18,23|06|2014-06-15
+2014068|04,12,13,22,27,29|16|2014-06-17
+2014069|05,12,17,19,25,30|11|2014-06-19
+2014070|01,07,09,19,28,29|07|2014-06-22
+2014071|02,04,12,17,22,25|14|2014-06-24
+2014072|01,03,07,13,19,32|16|2014-06-26
+2014073|01,12,16,20,30,33|02|2014-06-29
+2014074|01,03,06,13,30,31|12|2014-07-01
+2014075|03,09,11,22,27,29|06|2014-07-03
+2014076|06,10,12,17,18,33|11|2014-07-06
+2014077|08,09,12,15,19,22|10|2014-07-08
+2014078|02,03,05,06,09,17|07|2014-07-10
+2014079|02,07,16,22,27,28|02|2014-07-13
+2014080|05,14,16,17,25,30|07|2014-07-15
+2014081|08,14,22,24,27,29|10|2014-07-17
+2014082|02,04,20,25,26,29|11|2014-07-20
+2014083|05,06,19,21,23,33|12|2014-07-22
+2014084|01,06,09,10,13,25|08|2014-07-24
+2014085|01,02,11,19,23,29|08|2014-07-27
+2014086|02,04,10,12,14,30|08|2014-07-29
+2014087|06,18,22,23,32,33|06|2014-07-31
+2014088|03,06,11,14,16,29|15|2014-08-03
+2014089|04,06,14,17,27,30|09|2014-08-05
+2014090|05,09,11,19,24,32|13|2014-08-07
+2014091|01,05,12,19,27,29|14|2014-08-10
+2014092|03,13,18,19,22,26|07|2014-08-12
+2014093|02,08,09,10,20,29|05|2014-08-14
+2014094|01,10,18,20,23,29|01|2014-08-17
+2014095|05,06,08,14,22,31|08|2014-08-19
+2014096|12,14,17,19,22,24|08|2014-08-21
+2014097|07,13,24,25,27,32|15|2014-08-24
+2014098|02,13,17,20,29,31|07|2014-08-26
+2014099|01,05,10,11,13,32|14|2014-08-28
+2014100|01,06,09,10,14,16|11|2014-08-31
+2014101|16,18,20,23,24,32|07|2014-09-02
+2014102|14,16,21,24,28,31|13|2014-09-04
+2014103|03,08,09,10,18,33|04|2014-09-07
+2014104|02,06,12,19,27,28|13|2014-09-09
+2014105|14,16,17,19,27,32|04|2014-09-11
+2014106|09,14,17,18,21,25|15|2014-09-14
+2014107|11,14,17,22,25,27|16|2014-09-16
+2014108|03,08,09,20,23,28|02|2014-09-18
+2014109|02,05,11,15,19,28|02|2014-09-21
+2014110|01,08,11,13,19,30|06|2014-09-23
+2014111|02,08,17,20,22,28|02|2014-09-25
+2014112|01,15,16,21,24,30|03|2014-09-28
+2014113|12,14,28,31,32,33|07|2014-09-30
+2014114|02,07,23,30,32,33|10|2014-10-02
+2014115|01,09,10,11,13,32|03|2014-10-05
+2014116|09,10,14,15,19,29|16|2014-10-07
+2014117|05,10,17,25,28,29|04|2014-10-09
+2014118|05,07,15,18,26,30|03|2014-10-12
+2014119|06,13,17,20,26,29|09|2014-10-14
+2014120|01,07,12,16,23,28|04|2014-10-16
+2014121|01,02,13,22,28,30|09|2014-10-19
+2014122|06,09,11,16,20,29|11|2014-10-21
+2014123|01,06,11,17,28,33|05|2014-10-23
+2014124|02,17,20,24,31,33|04|2014-10-26
+2014125|10,11,15,26,31,32|06|2014-10-28
+2014126|06,11,16,17,22,27|01|2014-10-30
+2014127|02,10,12,21,23,27|12|2014-11-02
+2014128|05,07,08,17,18,24|14|2014-11-04
+2014129|05,08,09,20,28,32|02|2014-11-06
+2014130|01,02,10,24,30,33|10|2014-11-09
+2014131|05,17,21,22,28,32|14|2014-11-11
+2014132|05,06,14,15,18,33|08|2014-11-13
+2014133|13,14,16,23,30,31|13|2014-11-16
+2014134|05,16,22,23,26,28|02|2014-11-18
+2014135|02,04,11,13,25,33|01|2014-11-20
+2014136|03,16,19,27,31,32|10|2014-11-23
+2014137|03,06,09,11,25,29|09|2014-11-25
+2014138|04,06,13,29,31,33|13|2014-11-27
+2014139|01,14,15,20,25,29|11|2014-11-30
+2014140|06,10,11,14,17,33|06|2014-12-02
+2014141|08,09,11,16,21,24|10|2014-12-04
+2014142|06,21,22,23,25,28|13|2014-12-07
+2014143|03,12,18,20,25,26|16|2014-12-09
+2014144|03,05,06,09,10,27|14|2014-12-11
+2014145|10,12,13,23,26,29|11|2014-12-14
+2014146|01,06,13,20,29,32|01|2014-12-16
+2014147|06,07,22,26,31,32|10|2014-12-18
+2014148|01,02,05,12,15,16|13|2014-12-21
+2014149|07,09,10,15,19,33|01|2014-12-23
+2014150|03,08,14,22,24,32|09|2014-12-25
+2014151|04,05,08,11,21,27|08|2014-12-28
+2014152|08,13,15,20,21,25|12|2014-12-30
+2015001|01,07,09,16,20,23|06|2015-01-01
+2015002|07,15,16,25,28,32|05|2015-01-04
+2015003|10,15,20,23,24,31|15|2015-01-06
+2015004|02,14,15,16,23,24|10|2015-01-08
+2015005|07,10,16,17,18,32|15|2015-01-11
+2015006|01,10,11,29,31,33|13|2015-01-13
+2015007|01,07,09,17,20,33|08|2015-01-15
+2015008|04,07,10,16,20,22|03|2015-01-18
+2015009|04,07,14,17,21,25|14|2015-01-20
+2015010|01,02,03,08,21,31|09|2015-01-22
+2015011|04,14,15,17,18,20|15|2015-01-25
+2015012|03,05,22,23,29,31|06|2015-01-27
+2015013|08,09,24,25,26,29|01|2015-01-29
+2015014|02,12,16,19,27,30|11|2015-02-01
+2015015|01,07,20,24,25,33|04|2015-02-03
+2015016|02,06,10,15,17,31|13|2015-02-05
+2015017|13,18,20,25,27,33|12|2015-02-08
+2015018|06,09,12,14,28,29|09|2015-02-10
+2015019|02,06,11,19,25,26|04|2015-02-12
+2015020|01,04,07,19,22,23|04|2015-02-15
+2015021|14,15,16,17,27,28|08|2015-02-17
+2015022|04,07,10,16,23,25|10|2015-02-26
+2015023|08,09,10,13,29,30|01|2015-03-01
+2015024|09,11,16,18,23,24|10|2015-03-03
+2015025|10,11,12,15,27,32|14|2015-03-05
+2015026|02,13,17,21,22,33|13|2015-03-08
+2015027|05,07,09,16,26,29|07|2015-03-10
+2015028|04,07,10,26,27,28|14|2015-03-12
+2015029|07,14,15,19,21,28|07|2015-03-15
+2015030|08,11,14,15,16,26|07|2015-03-17
+2015031|01,05,07,22,26,32|11|2015-03-19
+2015032|11,14,16,18,29,32|16|2015-03-22
+2015033|03,06,21,29,31,32|05|2015-03-24
+2015034|12,13,17,18,20,27|13|2015-03-26
+2015035|01,08,09,22,24,33|03|2015-03-29
+2015036|04,06,16,17,26,33|03|2015-03-31
+2015037|05,07,12,18,28,31|03|2015-04-02
+2015038|05,06,11,12,14,33|14|2015-04-05
+2015039|01,13,15,26,29,30|12|2015-04-07
+2015040|13,16,18,27,30,32|16|2015-04-09
+2015041|04,09,11,17,21,25|06|2015-04-12
+2015042|09,10,19,21,23,32|08|2015-04-14
+2015043|11,12,15,24,26,27|15|2015-04-16
+2015044|02,03,04,13,14,16|02|2015-04-19
+2015045|01,05,13,22,30,31|07|2015-04-21
+2015046|05,07,10,14,23,31|01|2015-04-23
+2015047|02,03,20,24,26,27|09|2015-04-26
+2015048|13,16,17,22,25,27|10|2015-04-28
+2015049|07,12,14,17,20,23|05|2015-04-30
+2015050|03,09,12,16,17,31|04|2015-05-03
+2015051|04,10,24,26,28,32|09|2015-05-05
+2015052|02,04,11,16,25,26|12|2015-05-07
+2015053|03,07,17,22,32,33|10|2015-05-10
+2015054|01,02,07,10,22,26|07|2015-05-12
+2015055|01,10,15,18,19,28|02|2015-05-14
+2015056|01,07,08,16,18,20|14|2015-05-17
+2015057|09,20,24,25,26,32|04|2015-05-19
+2015058|02,09,10,18,19,20|15|2015-05-21
+2015059|02,06,09,16,25,32|14|2015-05-24
+2015060|01,03,18,27,31,32|13|2015-05-26
+2015061|06,18,22,26,32,33|04|2015-05-28
+2015062|09,14,15,18,21,26|16|2015-05-31
+2015063|01,07,09,16,22,32|12|2015-06-02
+2015064|11,12,14,17,23,27|01|2015-06-04
+2015065|08,10,14,19,26,29|12|2015-06-07
+2015066|05,08,11,17,24,28|16|2015-06-09
+2015067|02,05,08,24,25,31|14|2015-06-11
+2015068|06,15,18,21,26,27|10|2015-06-14
+2015069|01,13,17,18,23,30|15|2015-06-16
+2015070|01,07,13,19,21,29|15|2015-06-18
+2015071|08,18,20,28,29,31|08|2015-06-21
+2015072|01,03,05,20,21,31|05|2015-06-23
+2015073|01,02,17,22,26,27|04|2015-06-25
+2015074|04,07,21,25,26,29|08|2015-06-28
+2015075|06,11,13,19,21,32|04|2015-06-30
+2015076|01,09,10,19,23,27|09|2015-07-02
+2015077|01,06,08,10,13,27|16|2015-07-05
+2015078|03,07,20,22,26,29|02|2015-07-07
+2015079|09,14,15,20,26,32|11|2015-07-09
+2015080|14,17,25,27,28,30|02|2015-07-12
+2015081|13,20,22,26,28,31|13|2015-07-14
+2015082|02,08,09,14,28,30|07|2015-07-16
+2015083|06,07,16,18,29,32|05|2015-07-19
+2015084|15,18,20,22,28,29|15|2015-07-21
+2015085|02,08,25,27,28,29|05|2015-07-23
+2015086|05,06,08,16,18,22|12|2015-07-26
+2015087|09,15,16,19,20,28|11|2015-07-28
+2015088|02,12,20,24,29,31|09|2015-07-30
+2015089|12,14,19,27,28,29|01|2015-08-02
+2015090|10,12,14,22,25,33|15|2015-08-04
+2015091|05,07,17,19,22,31|11|2015-08-06
+2015092|09,15,19,21,26,27|01|2015-08-09
+2015093|01,03,13,21,25,31|08|2015-08-11
+2015094|01,04,06,13,16,17|10|2015-08-13
+2015095|04,15,21,28,30,31|04|2015-08-16
+2015096|06,16,17,23,24,31|07|2015-08-18
+2015097|09,12,14,20,26,27|04|2015-08-20
+2015098|06,09,13,26,27,33|01|2015-08-23
+2015099|06,07,10,11,14,22|09|2015-08-25
+2015100|02,03,11,17,19,21|08|2015-08-27
+2015101|08,16,22,24,28,29|05|2015-08-30
+2015102|07,09,12,14,21,23|06|2015-09-01
+2015103|06,08,13,26,30,32|14|2015-09-03
+2015104|09,18,21,23,25,26|01|2015-09-06
+2015105|09,10,16,19,20,26|12|2015-09-08
+2015106|01,03,04,23,31,32|13|2015-09-10
+2015107|07,14,16,18,21,25|08|2015-09-13
+2015108|02,12,19,22,24,27|15|2015-09-15
+2015109|01,08,09,16,32,33|13|2015-09-17
+2015110|05,07,16,17,22,23|04|2015-09-20
+2015111|08,14,16,18,20,30|12|2015-09-22
+2015112|01,03,10,19,20,27|11|2015-09-24
+2015113|01,05,07,08,19,27|12|2015-09-27
+2015114|04,07,09,13,21,26|01|2015-09-29
+2015115|01,07,08,14,24,32|03|2015-10-01
+2015116|04,06,15,23,26,28|11|2015-10-04
+2015117|04,11,12,18,26,32|12|2015-10-06
+2015118|01,04,11,21,23,31|12|2015-10-08
+2015119|02,08,10,18,23,31|08|2015-10-11
+2015120|16,21,24,26,27,29|16|2015-10-13
+2015121|01,03,20,21,28,29|12|2015-10-15
+2015122|05,07,11,16,22,25|07|2015-10-18
+2015123|05,08,09,12,22,28|07|2015-10-20
+2015124|02,03,05,12,18,27|01|2015-10-22
+2015125|05,13,22,27,30,33|10|2015-10-25
+2015126|10,11,15,20,23,29|12|2015-10-27
+2015127|07,10,19,22,27,33|06|2015-10-29
+2015128|01,03,08,11,22,28|06|2015-11-01
+2015129|05,08,11,16,18,27|04|2015-11-03
+2015130|06,14,15,16,17,22|10|2015-11-05
+2015131|10,12,13,19,22,26|03|2015-11-08
+2015132|03,05,11,28,30,33|01|2015-11-10
+2015133|02,03,13,20,22,24|15|2015-11-12
+2015134|02,05,14,19,27,31|04|2015-11-15
+2015135|01,12,14,18,26,32|07|2015-11-17
+2015136|02,05,12,23,28,29|01|2015-11-19
+2015137|14,22,23,27,28,31|12|2015-11-22
+2015138|01,02,08,16,19,24|11|2015-11-24
+2015139|01,10,13,18,25,27|09|2015-11-26
+2015140|06,20,28,29,30,31|12|2015-11-29
+2015141|03,08,19,25,27,28|02|2015-12-01
+2015142|13,17,19,20,22,25|11|2015-12-03
+2015143|13,15,19,20,21,32|04|2015-12-06
+2015144|01,04,07,15,28,32|16|2015-12-08
+2015145|07,08,15,19,20,24|13|2015-12-10
+2015146|16,17,21,28,30,32|15|2015-12-13
+2015147|08,09,16,23,24,30|05|2015-12-15
+2015148|09,13,14,22,26,27|07|2015-12-17
+2015149|09,10,20,21,22,33|09|2015-12-20
+2015150|01,03,08,11,29,31|13|2015-12-22
+2015151|05,06,08,23,31,32|11|2015-12-24
+2015152|11,18,19,21,29,32|12|2015-12-27
+2015153|08,11,15,22,27,29|03|2015-12-29
+2015154|07,09,11,15,18,25|07|2015-12-31
+2016001|06,13,16,18,20,22|13|2016-01-03
+2016002|09,14,17,20,24,30|16|2016-01-05
+2016003|01,10,14,23,26,28|01|2016-01-07
+2016004|08,10,17,22,25,33|12|2016-01-10
+2016005|11,14,18,20,31,33|14|2016-01-12
+2016006|13,16,18,20,28,31|12|2016-01-14
+2016007|05,12,14,20,27,29|06|2016-01-17
+2016008|02,15,24,29,32,33|02|2016-01-19
+2016009|10,14,24,25,27,32|04|2016-01-21
+2016010|02,04,12,14,19,25|06|2016-01-24
+2016011|03,08,10,15,22,29|12|2016-01-26
+2016012|07,12,14,16,27,32|15|2016-01-28
+2016013|07,12,21,22,26,31|01|2016-01-31
+2016014|02,08,10,18,20,27|07|2016-02-02
+2016015|01,02,14,22,25,26|07|2016-02-04
+2016016|01,20,22,24,25,26|16|2016-02-14
+2016017|05,06,08,20,22,30|05|2016-02-16
+2016018|12,13,14,17,21,25|04|2016-02-18
+2016019|06,13,16,17,23,30|10|2016-02-21
+2016020|01,02,10,12,22,24|10|2016-02-23
+2016021|09,11,13,22,24,26|05|2016-02-25
+2016022|04,09,19,22,23,30|07|2016-02-28
+2016023|03,06,10,19,25,29|07|2016-03-01
+2016024|02,05,07,14,18,31|13|2016-03-03
+2016025|04,11,12,17,24,30|12|2016-03-06
+2016026|04,09,12,28,30,33|01|2016-03-08
+2016027|11,13,15,17,19,31|05|2016-03-10
+2016028|06,08,12,21,25,29|01|2016-03-13
+2016029|12,15,18,20,21,27|15|2016-03-15
+2016030|10,14,19,22,25,29|12|2016-03-17
+2016031|03,08,10,19,26,33|03|2016-03-20
+2016032|08,12,14,15,21,27|15|2016-03-22
+2016033|06,17,18,20,27,29|15|2016-03-24
+2016034|03,15,21,22,23,28|15|2016-03-27
+2016035|04,13,19,20,26,29|11|2016-03-29
+2016036|03,04,07,09,20,22|03|2016-03-31
+2016037|06,15,26,31,32,33|16|2016-04-03
+2016038|03,12,13,22,28,29|03|2016-04-05
+2016039|01,03,07,18,19,27|16|2016-04-07
+2016040|03,13,19,20,23,26|03|2016-04-10
+2016041|12,17,18,21,22,24|04|2016-04-12
+2016042|07,14,17,23,26,31|09|2016-04-14
+2016043|05,14,20,26,30,33|12|2016-04-17
+2016044|01,03,10,12,18,30|01|2016-04-19
+2016045|04,09,12,17,30,32|03|2016-04-21
+2016046|07,20,25,26,27,30|14|2016-04-24
+2016047|02,05,08,15,17,22|16|2016-04-26
+2016048|03,08,13,14,15,30|04|2016-04-28
+2016049|06,08,13,14,22,27|10|2016-05-01
+2016050|09,12,24,28,29,30|02|2016-05-03
+2016051|01,02,04,09,15,33|12|2016-05-05
+2016052|01,06,13,19,24,28|16|2016-05-08
+2016053|02,08,10,12,29,31|01|2016-05-10
+2016054|06,11,16,19,28,32|04|2016-05-12
+2016055|05,06,10,16,22,26|11|2016-05-15
+2016056|03,04,08,11,16,18|14|2016-05-17
+2016057|07,12,19,22,23,26|11|2016-05-19
+2016058|03,05,18,20,24,32|11|2016-05-22
+2016059|04,11,12,20,25,28|15|2016-05-24
+2016060|04,05,22,26,29,32|08|2016-05-26
+2016061|05,06,08,18,20,32|08|2016-05-29
+2016062|12,13,15,18,19,21|09|2016-05-31
+2016063|16,17,18,23,28,32|07|2016-06-02
+2016064|03,12,14,17,19,26|03|2016-06-05
+2016065|13,16,22,25,26,27|14|2016-06-07
+2016066|03,07,13,18,19,20|05|2016-06-09
+2016067|09,13,18,20,27,31|04|2016-06-12
+2016068|08,19,23,28,31,32|01|2016-06-14
+2016069|08,10,11,20,21,27|11|2016-06-16
+2016070|03,06,11,18,23,29|01|2016-06-19
+2016071|19,21,26,28,29,32|01|2016-06-21
+2016072|05,16,19,22,24,25|02|2016-06-23
+2016073|09,11,12,15,16,20|13|2016-06-26
+2016074|06,10,11,12,20,25|12|2016-06-28
+2016075|01,03,06,16,29,32|07|2016-06-30
+2016076|07,08,13,22,30,32|01|2016-07-03
+2016077|01,09,17,19,20,29|10|2016-07-05
+2016078|02,04,08,23,26,29|02|2016-07-07
+2016079|01,03,10,12,24,28|02|2016-07-10
+2016080|01,16,17,24,25,32|14|2016-07-12
+2016081|02,06,15,25,30,32|07|2016-07-14
+2016082|06,12,14,15,17,20|09|2016-07-17
+2016083|09,16,17,24,30,31|04|2016-07-19
+2016084|02,04,12,18,24,26|05|2016-07-21
+2016085|01,12,19,20,21,25|16|2016-07-24
+2016086|09,10,11,12,15,32|05|2016-07-26
+2016087|02,03,10,11,14,21|12|2016-07-28
+2016088|03,14,16,18,25,33|15|2016-07-31
+2016089|01,03,14,30,31,32|08|2016-08-02
+2016090|02,13,17,20,21,26|07|2016-08-04
+2016091|04,08,14,22,23,28|07|2016-08-07
+2016092|02,13,15,23,24,29|06|2016-08-09
+2016093|06,09,15,17,25,27|09|2016-08-11
+2016094|06,07,10,12,18,31|10|2016-08-14
+2016095|01,05,09,12,18,32|12|2016-08-16
+2016096|06,13,14,21,22,24|16|2016-08-18
+2016097|06,13,25,26,28,31|01|2016-08-21
+2016098|02,08,25,29,31,32|06|2016-08-23
+2016099|01,11,21,23,27,33|06|2016-08-25
+2016100|03,10,22,23,27,29|04|2016-08-28
+2016101|01,03,19,24,32,33|01|2016-08-30
+2016102|05,08,10,14,17,30|13|2016-09-01
+2016103|01,05,13,19,24,27|11|2016-09-04
+2016104|05,09,11,18,30,31|04|2016-09-06
+2016105|08,10,19,27,28,31|16|2016-09-08
+2016106|04,05,13,22,25,30|04|2016-09-11
+2016107|06,11,18,26,27,32|01|2016-09-13
+2016108|02,03,07,08,19,26|16|2016-09-15
+2016109|09,11,15,16,27,33|05|2016-09-18
+2016110|05,07,28,31,32,33|08|2016-09-20
+2016111|02,04,07,14,15,32|04|2016-09-22
+2016112|06,12,14,15,18,25|12|2016-09-25
+2016113|01,11,16,17,20,26|14|2016-09-27
+2016114|05,16,20,22,27,29|09|2016-09-29
+2016115|06,08,20,22,26,27|09|2016-10-02
+2016116|07,18,20,23,27,31|13|2016-10-04
+2016117|03,10,14,17,28,33|02|2016-10-06
+2016118|09,14,22,23,31,33|14|2016-10-09
+2016119|09,19,21,30,31,32|04|2016-10-11
+2016120|02,05,06,21,25,28|09|2016-10-13
+2016121|02,03,10,23,25,28|09|2016-10-16
+2016122|15,22,23,24,28,29|08|2016-10-18
+2016123|07,09,12,14,20,27|16|2016-10-20
+2016124|09,15,21,24,27,32|10|2016-10-23
+2016125|01,06,08,20,27,30|03|2016-10-25
+2016126|02,06,12,17,18,19|10|2016-10-27
+2016127|07,12,17,26,29,31|16|2016-10-30
+2016128|04,09,11,17,26,27|13|2016-11-01
+2016129|05,06,08,21,31,33|14|2016-11-03
+2016130|03,17,21,23,27,28|01|2016-11-06
+2016131|04,10,18,19,25,27|02|2016-11-08
+2016132|05,08,13,19,27,28|07|2016-11-10
+2016133|15,16,21,22,27,33|15|2016-11-13
+2016134|11,12,13,14,18,33|13|2016-11-15
+2016135|02,08,10,18,20,33|12|2016-11-17
+2016136|02,07,10,20,27,29|03|2016-11-20
+2016137|01,06,09,10,15,32|14|2016-11-22
+2016138|07,16,20,24,25,30|07|2016-11-24
+2016139|01,06,19,26,28,30|03|2016-11-27
+2016140|01,02,05,17,26,32|10|2016-11-29
+2016141|04,13,15,17,21,24|15|2016-12-01
+2016142|01,10,17,21,23,30|12|2016-12-04
+2016143|06,09,23,24,25,33|13|2016-12-06
+2016144|04,10,12,27,32,33|05|2016-12-08
+2016145|01,03,07,12,19,20|06|2016-12-11
+2016146|03,07,15,16,17,23|10|2016-12-13
+2016147|04,14,18,28,31,32|12|2016-12-15
+2016148|01,02,11,20,26,30|14|2016-12-18
+2016149|03,20,23,26,32,33|07|2016-12-20
+2016150|02,04,05,09,13,21|05|2016-12-22
+2016151|06,11,16,20,22,33|07|2016-12-25
+2016152|02,08,09,16,20,22|07|2016-12-27
+2016153|07,09,16,24,25,29|06|2016-12-29
+2017001|09,11,14,20,25,26|15|2017-01-01
+2017002|15,19,23,24,25,32|03|2017-01-03
+2017003|01,04,08,15,27,32|16|2017-01-05
+2017004|05,13,17,26,27,30|07|2017-01-08
+2017005|06,11,12,22,23,30|05|2017-01-10
+2017006|02,04,08,26,29,33|08|2017-01-12
+2017007|02,04,05,24,26,33|15|2017-01-15
+2017008|07,13,15,27,28,29|13|2017-01-17
+2017009|02,06,08,09,15,29|14|2017-01-19
+2017010|05,08,19,25,28,30|07|2017-01-22
+2017011|10,11,12,23,26,29|16|2017-01-24
+2017012|10,11,14,15,16,24|07|2017-01-26
+2017013|08,11,28,29,31,33|06|2017-02-05
+2017014|06,08,18,20,23,31|13|2017-02-07
+2017015|01,08,09,14,17,32|01|2017-02-09
+2017016|05,08,16,22,27,29|02|2017-02-12
+2017017|03,07,08,10,22,23|12|2017-02-14
+2017018|01,02,03,17,25,31|09|2017-02-16
+2017019|04,06,08,12,23,25|08|2017-02-19
+2017020|04,08,10,12,31,33|10|2017-02-21
+2017021|02,05,10,22,32,33|09|2017-02-23
+2017022|02,06,15,16,18,32|15|2017-02-26
+2017023|01,03,04,11,18,22|14|2017-02-28
+2017024|09,21,25,26,29,31|13|2017-03-02
+2017025|02,15,16,17,22,32|07|2017-03-05
+2017026|03,10,12,19,27,30|08|2017-03-07
+2017027|02,04,11,14,27,30|05|2017-03-09
+2017028|07,08,12,13,22,30|09|2017-03-12
+2017029|02,15,21,23,25,30|10|2017-03-14
+2017030|01,07,09,20,23,30|02|2017-03-16
+2017031|06,10,16,26,27,29|03|2017-03-19
+2017032|05,08,15,24,27,31|11|2017-03-21
+2017033|05,07,15,20,23,30|15|2017-03-23
+2017034|04,07,08,19,32,33|13|2017-03-26
+2017035|01,06,14,24,28,32|12|2017-03-28
+2017036|01,02,05,10,24,27|15|2017-03-30
+2017037|11,15,20,22,25,30|05|2017-04-02
+2017038|01,04,08,13,24,27|05|2017-04-04
+2017039|02,04,12,14,17,24|15|2017-04-06
+2017040|15,19,23,28,29,33|04|2017-04-09
+2017041|04,10,13,15,22,27|04|2017-04-11
+2017042|01,02,04,07,10,23|04|2017-04-13
+2017043|08,13,16,23,27,31|08|2017-04-16
+2017044|08,16,19,21,31,32|06|2017-04-18
+2017045|05,07,16,20,21,25|05|2017-04-20
+2017046|04,13,14,23,26,32|10|2017-04-23
+2017047|02,05,08,10,32,33|02|2017-04-25
+2017048|05,08,09,14,15,19|07|2017-04-27
+2017049|01,08,14,15,20,29|10|2017-04-30
+2017050|10,12,20,24,27,29|07|2017-05-02
+2017051|02,05,09,15,24,25|11|2017-05-04
+2017052|07,08,18,24,29,31|07|2017-05-07
+2017053|04,09,11,15,29,31|06|2017-05-09
+2017054|02,03,09,23,28,33|08|2017-05-11
+2017055|07,12,13,20,24,31|05|2017-05-14
+2017056|13,14,18,19,21,28|06|2017-05-16
+2017057|18,20,22,23,30,31|16|2017-05-18
+2017058|01,09,13,22,28,32|11|2017-05-21
+2017059|04,08,09,15,19,25|09|2017-05-23
+2017060|05,10,13,24,26,31|04|2017-05-25
+2017061|06,07,12,20,26,27|11|2017-05-28
+2017062|01,07,22,24,26,31|10|2017-05-30
+2017063|12,16,20,22,25,31|04|2017-06-01
+2017064|02,10,16,22,24,28|15|2017-06-04
+2017065|02,05,08,10,12,21|07|2017-06-06
+2017066|01,04,06,17,19,26|03|2017-06-08
+2017067|01,03,04,10,18,29|04|2017-06-11
+2017068|02,06,10,22,30,31|15|2017-06-13
+2017069|02,11,12,23,29,31|05|2017-06-15
+2017070|01,06,14,22,25,26|12|2017-06-18
+2017071|02,03,06,14,31,32|03|2017-06-20
+2017072|06,11,14,23,26,30|02|2017-06-22
+2017073|03,06,16,23,26,30|14|2017-06-25
+2017074|02,06,16,23,30,31|02|2017-06-27
+2017075|01,03,06,19,21,29|07|2017-06-29
+2017076|01,04,08,09,14,15|13|2017-07-02
+2017077|01,02,04,15,17,22|14|2017-07-04
+2017078|05,07,18,19,22,24|16|2017-07-06
+2017079|03,07,14,23,25,27|08|2017-07-09
+2017080|01,12,16,20,22,24|08|2017-07-11
+2017081|03,05,14,25,26,30|05|2017-07-13
+2017082|14,18,21,25,28,29|10|2017-07-16
+2017083|03,08,14,20,24,26|12|2017-07-18
+2017084|01,05,11,20,22,24|02|2017-07-20
+2017085|01,05,06,16,25,30|09|2017-07-23
+2017086|03,05,06,13,20,22|07|2017-07-25
+2017087|03,06,13,14,19,28|06|2017-07-27
+2017088|07,09,18,22,23,29|06|2017-07-30
+2017089|11,12,13,16,23,25|12|2017-08-01
+2017090|01,07,10,16,22,33|09|2017-08-03
+2017091|05,07,10,23,28,29|03|2017-08-06
+2017092|10,18,19,29,32,33|09|2017-08-08
+2017093|07,08,09,15,22,27|12|2017-08-10
+2017094|08,11,13,19,28,31|06|2017-08-13
+2017095|09,10,12,19,22,29|16|2017-08-15
+2017096|02,06,11,12,19,29|06|2017-08-17
+2017097|05,10,18,19,30,31|03|2017-08-20
+2017098|04,19,22,27,30,33|01|2017-08-22
+2017099|02,05,06,16,28,29|04|2017-08-24
+2017100|04,07,08,18,23,24|02|2017-08-27
+2017101|01,04,11,28,31,32|16|2017-08-29
+2017102|04,08,10,14,18,20|11|2017-08-31
+2017103|01,21,23,25,31,33|01|2017-09-03
+2017104|01,14,15,20,23,30|14|2017-09-05
+2017105|03,06,07,12,25,26|07|2017-09-07
+2017106|12,15,20,25,27,31|02|2017-09-10
+2017107|08,09,15,17,30,32|06|2017-09-12
+2017108|07,12,14,15,17,20|01|2017-09-14
+2017109|08,14,16,18,21,23|16|2017-09-17
+2017110|01,03,12,15,19,23|14|2017-09-19
+2017111|05,10,17,19,29,32|12|2017-09-21
+2017112|03,10,14,16,22,23|11|2017-09-24
+2017113|04,06,16,27,29,33|05|2017-09-26
+2017114|06,12,13,15,18,26|13|2017-09-28
+2017115|04,10,11,25,30,31|01|2017-10-01
+2017116|02,14,20,22,30,32|02|2017-10-03
+2017117|01,02,08,11,14,21|09|2017-10-05
+2017118|08,09,15,22,30,33|16|2017-10-08
+2017119|09,16,21,25,26,31|14|2017-10-10
+2017120|08,10,15,19,23,28|16|2017-10-12
+2017121|11,18,19,22,24,32|07|2017-10-15
+2017122|11,20,21,22,24,27|15|2017-10-17
+2017123|04,05,06,11,21,31|10|2017-10-19
+2017124|02,06,11,26,28,29|03|2017-10-22
+2017125|01,14,23,25,29,30|03|2017-10-24
+2017126|01,16,17,21,27,30|16|2017-10-26
+2017127|14,15,21,24,27,32|12|2017-10-29
+2017128|02,06,13,22,29,31|08|2017-10-31
+2017129|05,06,09,14,21,33|02|2017-11-02
+2017130|05,13,14,23,25,31|02|2017-11-05
+2017131|01,07,10,11,26,27|11|2017-11-07
+2017132|02,03,05,09,13,28|11|2017-11-09
+2017133|06,15,17,18,23,30|11|2017-11-12
+2017134|04,05,11,14,28,32|04|2017-11-14
+2017135|01,06,07,14,18,26|16|2017-11-16
+2017136|03,07,10,18,21,24|12|2017-11-19
+2017137|05,10,20,23,26,31|03|2017-11-21
+2017138|01,17,24,28,32,33|02|2017-11-23
+2017139|02,14,20,24,28,32|16|2017-11-26
+2017140|21,22,25,28,29,30|08|2017-11-28
+2017141|01,06,07,11,13,15|05|2017-11-30
+2017142|08,13,14,18,23,33|06|2017-12-03
+2017143|04,06,09,14,20,29|14|2017-12-05
+2017144|03,14,16,20,31,32|09|2017-12-07
+2017145|02,06,12,17,25,28|12|2017-12-10
+2017146|01,19,25,26,27,33|10|2017-12-12
+2017147|03,07,20,21,25,31|14|2017-12-14
+2017148|04,07,11,14,29,32|12|2017-12-17
+2017149|05,08,15,20,27,30|13|2017-12-19
+2017150|06,14,19,20,21,23|08|2017-12-21
+2017151|02,05,07,09,11,27|16|2017-12-24
+2017152|06,10,23,25,26,29|05|2017-12-26
+2017153|07,11,12,13,18,19|16|2017-12-28
+2017154|05,09,13,15,18,26|05|2017-12-31
+2018001|01,08,11,26,28,31|04|2018-01-02
+2018002|07,18,24,29,31,33|16|2018-01-04
+2018003|01,14,16,17,20,31|04|2018-01-07
+2018004|14,18,19,26,30,31|11|2018-01-09
+2018005|02,20,21,28,31,33|06|2018-01-11
+2018006|02,07,08,09,17,29|11|2018-01-14
+2018007|13,14,20,25,27,31|12|2018-01-16
+2018008|05,09,10,12,17,19|13|2018-01-18
+2018009|05,10,17,23,26,32|07|2018-01-21
+2018010|01,08,17,20,21,22|03|2018-01-23
+2018011|03,10,21,23,27,33|11|2018-01-25
+2018012|11,12,13,19,26,28|12|2018-01-28
+2018013|06,08,13,15,22,33|06|2018-01-30
+2018014|09,12,20,24,28,31|07|2018-02-01
+2018015|11,15,20,21,26,33|15|2018-02-04
+2018016|01,11,12,18,25,27|16|2018-02-06
+2018017|03,06,11,26,30,32|12|2018-02-08
+2018018|02,12,13,18,25,27|07|2018-02-11
+2018019|03,11,12,16,21,23|09|2018-02-13
+2018020|06,09,10,14,28,30|05|2018-02-22
+2018021|03,04,06,11,23,28|14|2018-02-25
+2018022|07,14,19,21,22,23|03|2018-02-27
+2018023|12,15,16,21,26,29|16|2018-03-01
+2018024|11,19,22,26,31,32|02|2018-03-04
+2018025|04,13,16,19,21,25|14|2018-03-06
+2018026|04,07,12,14,26,32|04|2018-03-08
+2018027|02,07,09,14,18,28|05|2018-03-11
+2018028|03,08,11,14,18,23|16|2018-03-13
+2018029|01,02,09,14,22,25|05|2018-03-15
+2018030|13,14,20,21,25,33|07|2018-03-18
+2018031|02,16,18,19,27,30|14|2018-03-20
+2018032|21,22,23,24,25,32|06|2018-03-22
+2018033|04,19,20,22,28,33|06|2018-03-25
+2018034|01,05,11,22,23,26|15|2018-03-27
+2018035|07,10,11,17,23,28|15|2018-03-29
+2018036|08,17,24,26,28,33|04|2018-04-01
+2018037|01,06,07,08,27,30|10|2018-04-03
+2018038|15,23,24,25,28,29|09|2018-04-05
+2018039|08,12,18,19,23,32|03|2018-04-08
+2018040|01,03,08,13,18,23|16|2018-04-10
+2018041|07,08,20,23,24,32|13|2018-04-12
+2018042|06,10,21,28,29,31|12|2018-04-15
+2018043|01,04,06,08,21,24|07|2018-04-17
+2018044|05,09,12,17,27,30|06|2018-04-19
+2018045|03,04,06,25,26,30|01|2018-04-22
+2018046|10,13,14,18,20,31|03|2018-04-24
+2018047|06,07,12,16,22,25|07|2018-04-26
+2018048|01,12,20,25,30,31|02|2018-04-29
+2018049|01,03,04,11,19,23|02|2018-05-01
+2018050|01,02,04,10,18,19|07|2018-05-03
+2018051|05,07,20,23,27,31|04|2018-05-06
+2018052|03,05,06,09,15,32|14|2018-05-08
+2018053|01,04,10,11,14,27|06|2018-05-10
+2018054|04,06,18,22,25,33|16|2018-05-13
+2018055|07,09,10,12,22,26|07|2018-05-15
+2018056|01,03,06,20,21,26|01|2018-05-17
+2018057|05,15,17,19,20,30|13|2018-05-20
+2018058|07,12,13,16,26,31|07|2018-05-22
+2018059|04,06,08,13,22,32|11|2018-05-24
+2018060|04,08,13,25,30,31|10|2018-05-27
+2018061|09,10,11,12,18,23|07|2018-05-29
+2018062|02,18,19,24,25,33|11|2018-05-31
+2018063|05,06,10,16,20,25|12|2018-06-03
+2018064|02,05,10,11,17,21|05|2018-06-05
+2018065|01,04,06,14,28,33|01|2018-06-07
+2018066|09,16,17,19,22,26|10|2018-06-10
+2018067|01,04,09,12,15,18|05|2018-06-12
+2018068|08,10,17,20,27,30|01|2018-06-14
+2018069|06,13,17,19,23,31|12|2018-06-17
+2018070|04,09,15,16,19,27|10|2018-06-19
+2018071|02,05,06,13,16,19|03|2018-06-21
+2018072|11,16,19,22,25,30|08|2018-06-24
+2018073|02,09,14,15,16,23|10|2018-06-26
+2018074|09,11,14,20,27,30|09|2018-06-28
+2018075|07,09,12,13,22,24|11|2018-07-01
+2018076|03,07,08,15,29,30|13|2018-07-03
+2018077|02,05,09,15,20,24|10|2018-07-05
+2018078|03,10,14,17,18,30|12|2018-07-08
+2018079|14,15,17,22,24,29|13|2018-07-10
+2018080|04,07,13,20,29,33|03|2018-07-12
+2018081|01,02,12,16,20,26|03|2018-07-15
+2018082|06,12,14,20,22,24|09|2018-07-17
+2018083|04,09,18,21,32,33|03|2018-07-19
+2018084|05,06,08,12,22,24|03|2018-07-22
+2018085|04,10,25,26,30,33|06|2018-07-24
+2018086|02,07,17,21,23,26|16|2018-07-26
+2018087|01,05,10,16,18,31|03|2018-07-29
+2018088|03,05,12,29,30,32|14|2018-07-31
+2018089|06,09,12,14,18,27|14|2018-08-02
+2018090|01,02,04,10,14,23|07|2018-08-05
+2018091|06,11,13,17,25,32|07|2018-08-07
+2018092|06,10,16,19,24,33|16|2018-08-09
+2018093|04,18,20,21,29,33|07|2018-08-12
+2018094|04,07,16,20,24,30|05|2018-08-14
+2018095|10,11,12,21,26,33|09|2018-08-16
+2018096|01,05,09,20,28,32|12|2018-08-19
+2018097|01,02,17,20,25,28|13|2018-08-21
+2018098|06,10,11,20,29,32|13|2018-08-23
+2018099|03,07,08,14,25,32|06|2018-08-26
+2018100|02,11,14,15,29,33|02|2018-08-28
+2018101|01,03,14,26,29,33|09|2018-08-30
+2018102|02,06,11,19,21,28|05|2018-09-02
+2018103|02,09,15,22,23,24|16|2018-09-04
+2018104|02,03,06,19,25,29|01|2018-09-06
+2018105|04,05,13,18,19,25|01|2018-09-09
+2018106|04,18,19,24,25,26|10|2018-09-11
+2018107|01,02,05,12,20,22|01|2018-09-13
+2018108|05,13,18,21,26,30|02|2018-09-16
+2018109|10,11,18,23,31,33|15|2018-09-18
+2018110|11,13,16,21,22,23|02|2018-09-20
+2018111|01,07,14,24,25,28|08|2018-09-23
+2018112|05,08,18,25,26,31|04|2018-09-25
+2018113|01,06,09,16,25,26|09|2018-09-27
+2018114|01,07,15,16,20,27|14|2018-09-30
+2018115|01,13,19,24,26,29|11|2018-10-02
+2018116|05,14,17,22,23,28|15|2018-10-04
+2018117|08,11,15,17,23,25|05|2018-10-07
+2018118|08,12,21,22,27,31|09|2018-10-09
+2018119|03,13,14,16,25,27|12|2018-10-11
+2018120|03,04,18,26,27,33|01|2018-10-14
+2018121|06,08,14,19,23,25|11|2018-10-16
+2018122|05,07,20,22,30,32|10|2018-10-18
+2018123|13,21,24,27,31,32|01|2018-10-21
+2018124|09,13,14,19,22,25|02|2018-10-23
+2018125|03,10,11,14,15,32|02|2018-10-25
+2018126|01,06,08,09,14,22|05|2018-10-28
+2018127|02,05,06,07,11,15|12|2018-10-30
+2018128|06,07,08,19,22,23|02|2018-11-01
+2018129|02,04,06,16,18,19|16|2018-11-04
+2018130|05,12,17,18,24,28|12|2018-11-06
+2018131|21,22,24,31,32,33|01|2018-11-08
+2018132|01,02,09,10,15,22|06|2018-11-11
+2018133|02,04,11,12,18,32|13|2018-11-13
+2018134|03,16,18,31,32,33|12|2018-11-15
+2018135|01,03,06,10,11,29|16|2018-11-18
+2018136|10,12,15,25,26,27|14|2018-11-20
+2018137|03,05,11,15,20,23|09|2018-11-22
+2018138|01,10,25,27,30,32|09|2018-11-25
+2018139|11,18,20,23,31,32|15|2018-11-27
+2018140|01,15,20,22,25,28|14|2018-11-29
+2018141|11,14,16,18,24,33|04|2018-12-02
+2018142|05,08,10,11,27,28|11|2018-12-04
+2018143|04,06,15,28,32,33|14|2018-12-06
+2018144|08,13,17,18,20,27|13|2018-12-09
+2018145|03,09,13,22,23,25|06|2018-12-11
+2018146|02,10,11,17,18,29|16|2018-12-13
+2018147|03,15,17,23,27,30|11|2018-12-16
+2018148|03,06,18,19,21,31|01|2018-12-18
+2018149|01,07,08,10,12,24|01|2018-12-20
+2018150|06,08,15,19,20,31|05|2018-12-23
+2018151|05,15,19,25,26,29|15|2018-12-25
+2018152|04,14,16,23,28,29|03|2018-12-27
+2018153|01,07,17,23,25,31|11|2018-12-30
+2019001|06,10,13,15,32,33|15|2019-01-01
+2019002|04,05,06,08,09,18|11|2019-01-03
+2019003|13,17,20,21,22,27|01|2019-01-06
+2019004|08,12,16,19,26,32|03|2019-01-08
+2019005|21,22,26,28,31,32|07|2019-01-10
+2019006|01,05,10,19,26,28|12|2019-01-13
+2019007|06,10,14,15,19,23|15|2019-01-15
+2019008|02,06,09,13,28,32|12|2019-01-17
+2019009|01,07,10,22,31,32|15|2019-01-20
+2019010|02,04,05,08,11,30|02|2019-01-22
+2019011|10,13,19,21,24,30|07|2019-01-24
+2019012|07,10,21,23,31,33|14|2019-01-27
+2019013|05,07,14,16,18,21|01|2019-01-29
+2019014|01,02,03,14,19,33|03|2019-01-31
+2019015|11,15,16,20,24,31|04|2019-02-03
+2019016|05,07,09,11,19,25|05|2019-02-12
+2019017|04,05,24,28,30,33|09|2019-02-14
+2019018|04,11,18,19,26,32|04|2019-02-17
+2019019|03,11,17,18,24,25|06|2019-02-19
+2019020|02,12,13,23,27,28|12|2019-02-21
+2019021|02,05,07,08,20,27|04|2019-02-24
+2019022|03,07,11,21,30,33|07|2019-02-26
+2019023|01,10,14,15,18,31|13|2019-02-28
+2019024|01,08,23,25,28,29|10|2019-03-03
+2019025|15,16,21,27,30,33|04|2019-03-05
+2019026|03,13,15,19,20,27|14|2019-03-07
+2019027|02,06,08,10,11,17|13|2019-03-10
+2019028|04,19,22,26,29,30|11|2019-03-12
+2019029|08,11,17,23,32,33|10|2019-03-14
+2019030|04,05,07,10,12,22|16|2019-03-17
+2019031|03,13,15,18,21,33|16|2019-03-19
+2019032|04,08,09,13,28,33|04|2019-03-21
+2019033|09,15,19,21,23,29|15|2019-03-24
+2019034|09,11,15,22,24,26|03|2019-03-26
+2019035|01,05,07,09,10,20|16|2019-03-28
+2019036|02,10,13,16,23,32|08|2019-03-31
+2019037|01,07,12,14,18,25|10|2019-04-02
+2019038|09,12,21,27,29,30|05|2019-04-04
+2019039|06,07,11,14,27,32|08|2019-04-07
+2019040|05,06,09,18,23,31|11|2019-04-09
+2019041|02,09,13,23,24,26|16|2019-04-11
+2019042|15,17,19,22,25,26|04|2019-04-14
+2019043|01,06,12,13,24,32|13|2019-04-16
+2019044|06,14,16,17,23,29|07|2019-04-18
+2019045|01,06,17,19,27,31|14|2019-04-21
+2019046|02,12,16,22,25,32|06|2019-04-23
+2019047|03,11,18,25,30,33|14|2019-04-25
+2019048|03,07,10,12,18,29|10|2019-04-28
+2019049|03,10,13,22,23,28|15|2019-04-30
+2019050|04,06,10,11,21,23|02|2019-05-02
+2019051|08,09,10,13,15,28|09|2019-05-05
+2019052|03,06,09,13,16,19|16|2019-05-07
+2019053|04,16,22,25,29,31|08|2019-05-09
+2019054|07,10,11,15,24,26|11|2019-05-12
+2019055|01,06,11,15,19,31|10|2019-05-14
+2019056|13,14,17,19,21,29|01|2019-05-16
+2019057|04,05,06,08,13,18|16|2019-05-19
+2019058|07,08,12,21,23,27|12|2019-05-21
+2019059|04,05,07,09,16,18|06|2019-05-23
+2019060|03,04,14,20,23,27|01|2019-05-26
+2019061|03,17,19,24,27,31|12|2019-05-28
+2019062|07,13,16,23,26,30|01|2019-05-30
+2019063|01,14,19,22,29,31|16|2019-06-02
+2019064|12,20,24,25,30,33|12|2019-06-04
+2019065|06,09,11,15,20,26|10|2019-06-06
+2019066|01,14,17,20,22,32|04|2019-06-09
+2019067|04,06,08,11,30,33|11|2019-06-11
+2019068|03,14,20,24,26,33|10|2019-06-13
+2019069|06,11,16,19,21,25|01|2019-06-16
+2019070|06,15,18,19,24,32|09|2019-06-18
+2019071|01,08,19,24,29,30|04|2019-06-20
+2019072|02,09,13,15,22,30|15|2019-06-23
+2019073|01,02,06,12,16,18|08|2019-06-25
+2019074|12,21,27,29,31,33|04|2019-06-27
+2019075|05,08,20,22,31,33|03|2019-06-30
+2019076|12,15,19,20,29,32|14|2019-07-02
+2019077|09,11,13,18,21,22|15|2019-07-04
+2019078|01,17,27,29,31,33|12|2019-07-07
+2019079|01,03,06,09,19,31|16|2019-07-09
+2019080|03,06,08,20,24,32|07|2019-07-11
+2019081|05,24,27,29,31,32|10|2019-07-14
+2019082|07,16,19,22,24,28|02|2019-07-16
+2019083|06,15,17,26,28,31|03|2019-07-18
+2019084|04,08,14,18,20,27|03|2019-07-21
+2019085|01,04,14,18,24,29|04|2019-07-23
+2019086|16,22,24,26,28,31|06|2019-07-25
+2019087|04,05,07,09,21,30|04|2019-07-28
+2019088|13,14,15,21,23,29|13|2019-07-30
+2019089|02,04,14,16,20,22|11|2019-08-01
+2019090|02,03,06,08,14,22|04|2019-08-04
+2019091|07,10,21,24,29,32|11|2019-08-06
+2019092|09,17,27,28,32,33|08|2019-08-08
+2019093|05,07,08,09,20,22|02|2019-08-11
+2019094|05,10,12,18,19,27|06|2019-08-13
+2019095|02,05,14,19,21,28|01|2019-08-15
+2019096|05,07,12,18,27,32|11|2019-08-18
+2019097|03,05,18,24,25,31|09|2019-08-20
+2019098|03,11,12,14,17,26|09|2019-08-22
+2019099|07,14,22,23,27,30|08|2019-08-25
+2019100|01,04,12,13,30,32|08|2019-08-27
+2019101|01,04,09,21,31,33|05|2019-08-29
+2019102|03,08,12,16,20,32|12|2019-09-01
+2019103|04,12,14,21,27,29|12|2019-09-03
+2019104|01,05,16,17,18,24|10|2019-09-05
+2019105|02,13,15,17,26,33|01|2019-09-08
+2019106|02,14,22,27,30,33|14|2019-09-10
+2019107|02,06,08,23,27,32|02|2019-09-12
+2019108|07,13,19,22,25,32|13|2019-09-15
+2019109|03,06,07,17,28,31|10|2019-09-17
+2019110|01,18,22,26,27,28|08|2019-09-19
+2019111|07,18,20,22,24,33|01|2019-09-22
+2019112|03,12,14,17,23,27|01|2019-09-24
+2019113|01,05,19,21,25,33|15|2019-09-26
+2019114|02,04,09,11,12,30|01|2019-09-29
+2019115|04,10,11,14,15,29|05|2019-10-08
+2019116|01,08,09,13,16,33|01|2019-10-10
+2019117|03,05,11,28,32,33|01|2019-10-13
+2019118|12,14,15,25,28,31|04|2019-10-15
+2019119|04,20,22,24,26,33|07|2019-10-17
+2019120|10,12,27,31,32,33|03|2019-10-20
+2019121|02,06,15,21,30,31|02|2019-10-22
+2019122|04,10,15,19,21,23|02|2019-10-24
+2019123|02,06,08,17,28,30|06|2019-10-27
+2019124|04,09,30,31,32,33|01|2019-10-29
+2019125|02,11,12,26,27,29|03|2019-10-31
+2019126|02,14,17,29,32,33|16|2019-11-03
+2019127|02,06,07,12,17,24|10|2019-11-05
+2019128|03,08,12,16,17,19|08|2019-11-07
+2019129|03,04,07,09,15,26|07|2019-11-10
+2019130|01,07,09,11,24,32|16|2019-11-12
+2019131|09,17,19,20,24,31|04|2019-11-14
+2019132|04,06,11,14,19,33|07|2019-11-17
+2019133|03,07,16,21,24,31|07|2019-11-19
+2019134|01,04,06,22,29,30|03|2019-11-21
+2019135|03,06,10,11,27,33|03|2019-11-24
+2019136|12,14,15,17,29,33|12|2019-11-26
+2019137|07,10,13,19,23,31|06|2019-11-28
+2019138|02,06,12,30,31,32|11|2019-12-01
+2019139|08,14,20,23,30,33|11|2019-12-03
+2019140|02,04,09,11,14,22|05|2019-12-05
+2019141|10,13,14,15,17,33|14|2019-12-08
+2019142|08,14,24,27,29,33|09|2019-12-10
+2019143|05,13,15,16,26,32|09|2019-12-12
+2019144|02,12,15,19,27,30|03|2019-12-15
+2019145|01,08,13,17,18,19|16|2019-12-17
+2019146|01,04,10,12,30,32|14|2019-12-19
+2019147|01,09,12,14,23,27|12|2019-12-22
+2019148|09,10,13,20,26,27|08|2019-12-24
+2019149|01,06,27,28,31,33|07|2019-12-26
+2019150|02,09,14,22,27,29|02|2019-12-29
+2019151|02,06,09,18,24,26|14|2019-12-31
+2020001|02,15,23,26,29,30|02|2020-01-02
+2020002|04,09,14,15,16,29|11|2020-01-05
+2020003|09,17,26,29,30,32|03|2020-01-07
+2020004|02,15,17,27,32,33|03|2020-01-09
+2020005|11,16,17,22,26,32|04|2020-01-12
+2020006|03,04,05,10,16,32|09|2020-01-14
+2020007|05,12,17,20,25,31|10|2020-01-16
+2020008|01,04,06,10,11,28|16|2020-01-19
+2020009|03,06,08,14,19,26|12|2020-01-21
+2020010|11,14,22,27,31,32|09|2020-03-12
+2020011|04,05,07,17,18,29|01|2020-03-15
+2020012|04,13,14,23,26,31|09|2020-03-17
+2020013|02,08,10,20,21,30|14|2020-03-19
+2020014|02,07,08,10,12,16|07|2020-03-22
+2020015|08,09,22,24,30,33|01|2020-03-24
+2020016|05,06,08,17,24,27|07|2020-03-26
+2020017|02,04,07,15,20,27|04|2020-03-29
+2020018|05,07,08,11,17,22|13|2020-03-31
+2020019|15,19,27,28,30,33|03|2020-04-02
+2020020|01,06,09,13,15,22|14|2020-04-05
+2020021|02,06,14,16,27,31|07|2020-04-07
+2020022|02,10,20,22,25,30|02|2020-04-09
+2020023|04,05,20,21,30,33|08|2020-04-12
+2020024|10,13,27,28,29,31|08|2020-04-14
+2020025|01,09,10,15,20,29|02|2020-04-16
+2020026|01,04,09,18,19,31|06|2020-04-19
+2020027|12,13,14,24,25,28|06|2020-04-21
+2020028|05,06,15,18,26,32|08|2020-04-23
+2020029|01,12,18,20,30,32|05|2020-04-26
+2020030|17,18,21,29,30,32|03|2020-04-28
+2020031|02,05,09,15,16,27|09|2020-04-30
+2020032|03,11,13,14,15,26|13|2020-05-03
+2020033|07,10,12,21,31,32|01|2020-05-05
+2020034|02,08,15,16,26,32|03|2020-05-07
+2020035|10,14,24,25,28,33|11|2020-05-10
+2020036|07,09,16,22,24,32|06|2020-05-12
+2020037|01,04,11,13,17,24|15|2020-05-14
+2020038|01,06,07,18,23,24|15|2020-05-17
+2020039|02,09,10,11,16,29|02|2020-05-19
+2020040|01,06,12,16,19,21|04|2020-05-21
+2020041|06,07,16,22,24,25|13|2020-05-24
+2020042|02,06,07,11,14,31|03|2020-05-26
+2020043|01,11,24,25,27,30|07|2020-05-28
+2020044|07,08,16,17,19,24|07|2020-05-31
+2020045|02,03,15,21,22,33|16|2020-06-02
+2020046|13,19,25,26,27,32|08|2020-06-04
+2020047|04,10,17,19,28,32|01|2020-06-07
+2020048|12,14,18,23,30,32|02|2020-06-09
+2020049|01,07,09,12,18,22|04|2020-06-11
+2020050|04,09,17,20,32,33|15|2020-06-14
+2020051|03,06,08,11,19,28|08|2020-06-16
+2020052|02,08,13,29,32,33|15|2020-06-18
+2020053|02,14,15,16,32,33|01|2020-06-21
+2020054|03,10,19,25,26,31|02|2020-06-23
+2020055|01,05,07,23,28,30|12|2020-06-25
+2020056|02,05,08,12,26,31|14|2020-06-28
+2020057|09,14,21,23,26,32|03|2020-06-30
+2020058|01,03,11,12,19,26|07|2020-07-02
+2020059|02,04,10,17,22,25|14|2020-07-05
+2020060|05,09,14,20,24,30|08|2020-07-07
+2020061|08,17,24,26,27,31|04|2020-07-09
+2020062|10,14,17,22,26,27|05|2020-07-12
+2020063|12,15,16,22,29,32|14|2020-07-14
+2020064|01,03,07,21,27,32|01|2020-07-16
+2020065|09,15,18,21,23,26|08|2020-07-19
+2020066|02,09,13,17,26,28|07|2020-07-21
+2020067|04,07,09,23,27,30|08|2020-07-23
+2020068|12,16,21,26,27,32|10|2020-07-26
+2020069|03,09,10,13,18,26|04|2020-07-28
+2020070|01,02,04,06,19,21|15|2020-07-30
+2020071|09,11,12,13,22,23|08|2020-08-02
+2020072|06,08,10,15,17,26|04|2020-08-04
+2020073|05,07,11,13,27,29|03|2020-08-06
+2020074|04,08,09,13,19,33|12|2020-08-09
+2020075|03,11,13,20,24,30|16|2020-08-11
+2020076|10,15,16,18,20,27|06|2020-08-13
+2020077|03,10,16,21,25,27|12|2020-08-16
+2020078|03,11,14,16,21,32|04|2020-08-18
+2020079|05,12,20,21,22,29|14|2020-08-20
+2020080|14,15,18,22,31,33|01|2020-08-23
+2020081|01,05,13,14,27,33|15|2020-08-25
+2020082|02,08,11,17,21,30|09|2020-08-27
+2020083|01,19,25,26,30,31|12|2020-08-30
+2020084|03,07,16,17,23,30|07|2020-09-01
+2020085|01,02,05,09,19,24|16|2020-09-03
+2020086|02,04,06,15,24,27|06|2020-09-06
+2020087|11,15,20,23,25,33|10|2020-09-08
+2020088|01,06,12,26,29,30|12|2020-09-10
+2020089|02,14,16,21,29,30|10|2020-09-13
+2020090|02,21,23,26,31,32|06|2020-09-15
+2020091|01,09,11,12,16,19|16|2020-09-17
+2020092|01,06,12,18,22,24|03|2020-09-20
+2020093|04,05,10,13,15,19|15|2020-09-22
+2020094|10,15,17,27,29,31|08|2020-09-24
+2020095|03,09,16,17,20,26|02|2020-09-27
+2020096|01,20,23,26,27,32|15|2020-09-29
+2020097|02,08,21,25,26,30|10|2020-10-06
+2020098|06,08,11,22,25,33|02|2020-10-08
+2020099|05,06,11,12,15,30|12|2020-10-11
+2020100|01,07,15,16,20,23|07|2020-10-13
+2020101|10,17,24,25,28,30|15|2020-10-15
+2020102|09,10,19,25,26,29|08|2020-10-18
+2020103|04,09,10,22,28,32|08|2020-10-20
+2020104|04,08,10,16,27,29|09|2020-10-22
+2020105|06,14,19,20,22,24|01|2020-10-25
+2020106|02,04,11,15,18,28|10|2020-10-27
+2020107|03,09,11,24,25,28|16|2020-10-29
+2020108|10,12,15,17,23,32|05|2020-11-01
+2020109|06,13,16,20,23,32|13|2020-11-03
+2020110|02,06,09,14,22,25|04|2020-11-05
+2020111|06,09,17,22,24,26|16|2020-11-08
+2020112|02,09,12,17,28,32|05|2020-11-10
+2020113|01,03,07,10,22,32|11|2020-11-12
+2020114|01,05,11,24,30,32|03|2020-11-15
+2020115|01,04,12,20,25,32|02|2020-11-17
+2020116|05,06,14,16,19,27|10|2020-11-19
+2020117|07,08,09,10,16,27|07|2020-11-22
+2020118|11,13,19,26,30,33|05|2020-11-24
+2020119|01,09,22,28,32,33|15|2020-11-26
+2020120|01,02,03,04,09,10|12|2020-11-29
+2020121|02,04,06,21,25,29|03|2020-12-01
+2020122|12,15,17,24,26,31|15|2020-12-03
+2020123|01,03,18,19,26,29|03|2020-12-06
+2020124|16,18,19,20,29,33|12|2020-12-08
+2020125|05,12,16,26,30,31|13|2020-12-10
+2020126|03,07,12,14,23,28|11|2020-12-13
+2020127|01,04,18,19,26,31|07|2020-12-15
+2020128|08,10,15,16,23,26|10|2020-12-17
+2020129|01,02,05,15,28,33|04|2020-12-20
+2020130|08,09,11,14,17,29|16|2020-12-22
+2020131|08,19,22,26,27,30|07|2020-12-24
+2020132|01,04,11,12,14,23|04|2020-12-27
+2020133|03,19,22,23,27,29|07|2020-12-29
+2020134|02,09,10,20,22,26|01|2020-12-31
+2021001|02,03,13,18,20,31|11|2021-01-03
+2021002|06,10,13,25,26,32|11|2021-01-05
+2021003|06,09,16,18,22,29|11|2021-01-07
+2021004|02,03,07,08,17,22|15|2021-01-10
+2021005|07,09,14,26,30,31|04|2021-01-12
+2021006|06,08,22,24,25,26|01|2021-01-14
+2021007|02,04,12,21,25,32|16|2021-01-17
+2021008|01,05,07,14,18,33|07|2021-01-19
+2021009|02,04,07,24,25,32|13|2021-01-21
+2021010|01,04,11,19,32,33|05|2021-01-24
+2021011|05,10,16,23,27,33|14|2021-01-26
+2021012|03,06,14,18,20,26|01|2021-01-28
+2021013|06,09,12,16,27,31|06|2021-01-31
+2021014|04,15,21,25,29,33|06|2021-02-02
+2021015|06,14,16,26,28,29|07|2021-02-04
+2021016|03,08,09,13,15,18|10|2021-02-07
+2021017|09,15,18,29,32,33|02|2021-02-21
+2021018|02,08,14,23,25,32|06|2021-02-23
+2021019|12,16,17,24,28,29|08|2021-02-25
+2021020|01,03,06,07,09,11|02|2021-02-28
+2021021|04,08,17,24,28,33|13|2021-03-02
+2021022|10,15,17,25,31,32|06|2021-03-04
+2021023|02,21,22,23,27,28|11|2021-03-07
+2021024|01,04,06,10,11,18|02|2021-03-09
+2021025|06,08,14,17,18,30|11|2021-03-11
+2021026|03,05,13,19,20,25|03|2021-03-14
+2021027|05,07,09,16,20,26|08|2021-03-16
+2021028|11,16,23,26,27,33|05|2021-03-18
+2021029|08,10,15,17,22,30|12|2021-03-21
+2021030|08,09,13,27,29,31|05|2021-03-23
+2021031|06,11,21,25,28,31|07|2021-03-25
+2021032|01,05,08,15,16,30|03|2021-03-28
+2021033|02,12,13,14,31,33|06|2021-03-30
+2021034|04,10,12,18,23,25|01|2021-04-01
+2021035|12,14,18,20,26,28|11|2021-04-04
+2021036|01,02,06,11,21,26|11|2021-04-06
+2021037|13,17,19,24,26,30|12|2021-04-08
+2021038|05,07,09,16,18,27|06|2021-04-11
+2021039|02,08,21,24,29,31|13|2021-04-13
+2021040|02,06,07,24,28,29|16|2021-04-15
+2021041|02,09,18,23,26,32|14|2021-04-18
+2021042|05,09,10,22,25,27|08|2021-04-20
+2021043|02,03,17,18,23,24|01|2021-04-22
+2021044|05,07,14,17,26,28|13|2021-04-25
+2021045|01,04,14,15,17,32|02|2021-04-27
+2021046|05,09,13,21,28,33|06|2021-04-29
+2021047|03,07,13,16,24,29|01|2021-05-02
+2021048|04,15,17,22,29,32|03|2021-05-04
+2021049|04,11,13,22,25,32|01|2021-05-06
+2021050|02,09,10,16,25,28|08|2021-05-09
+2021051|08,09,10,19,27,29|15|2021-05-11
+2021052|03,04,06,19,21,30|14|2021-05-13
+2021053|07,10,14,16,24,33|16|2021-05-16
+2021054|07,13,21,22,24,31|02|2021-05-18
+2021055|03,11,12,16,22,28|10|2021-05-20
+2021056|08,21,22,23,29,32|01|2021-05-23
+2021057|05,06,09,17,25,33|16|2021-05-25
+2021058|09,11,13,18,19,28|14|2021-05-27
+2021059|01,09,11,18,32,33|14|2021-05-30
+2021060|10,11,17,20,29,30|15|2021-06-01
+2021061|04,09,12,18,20,23|01|2021-06-03
+2021062|12,13,15,20,22,25|10|2021-06-06
+2021063|04,05,06,09,23,24|09|2021-06-08
+2021064|04,06,08,15,16,18|16|2021-06-10
+2021065|01,04,08,19,29,33|16|2021-06-13
+2021066|02,06,19,26,30,33|15|2021-06-15
+2021067|01,11,19,23,25,29|09|2021-06-17
+2021068|04,14,18,24,31,32|15|2021-06-20
+2021069|06,11,18,20,23,26|05|2021-06-22
+2021070|01,05,11,15,16,29|15|2021-06-24
+2021071|01,07,24,31,32,33|08|2021-06-27
+2021072|01,09,15,16,19,21|15|2021-06-29
+2021073|01,06,18,22,24,25|08|2021-07-01
+2021074|04,05,09,14,25,27|07|2021-07-04
+2021075|12,15,16,21,22,29|01|2021-07-06
+2021076|03,09,21,23,30,32|06|2021-07-08
+2021077|08,15,17,25,27,30|10|2021-07-11
+2021078|04,06,15,26,27,31|12|2021-07-13
+2021079|01,03,10,24,28,29|13|2021-07-15
+2021080|05,08,22,23,24,29|09|2021-07-18
+2021081|01,03,05,18,22,23|01|2021-07-20
+2021082|03,06,11,13,26,32|05|2021-07-22
+2021083|04,09,11,25,28,33|04|2021-07-25
+2021084|05,07,09,11,21,28|01|2021-07-27
+2021085|05,06,07,11,14,20|02|2021-07-29
+2021086|06,08,10,14,28,29|01|2021-08-01
+2021087|02,13,16,19,23,24|04|2021-08-03
+2021088|04,12,15,16,19,26|06|2021-08-05
+2021089|01,02,07,13,23,24|12|2021-08-08
+2021090|05,06,12,14,27,28|08|2021-08-10
+2021091|04,06,16,24,26,33|16|2021-08-12
+2021092|02,07,08,10,12,31|03|2021-08-15
+2021093|05,11,15,23,28,33|03|2021-08-17
+2021094|09,11,24,25,28,33|15|2021-08-19
+2021095|08,12,17,24,27,28|13|2021-08-22
+2021096|01,07,11,14,15,26|11|2021-08-24
+2021097|03,11,12,13,25,28|12|2021-08-26
+2021098|01,10,13,18,26,32|05|2021-08-29
+2021099|09,11,17,18,20,27|15|2021-08-31
+2021100|07,09,12,13,14,29|16|2021-09-02
+2021101|02,04,12,22,29,31|01|2021-09-05
+2021102|05,09,15,24,27,30|09|2021-09-07
+2021103|10,13,15,25,29,30|15|2021-09-09
+2021104|01,07,17,20,22,28|15|2021-09-12
+2021105|10,14,15,22,27,32|09|2021-09-14
+2021106|01,04,07,14,30,31|03|2021-09-16
+2021107|02,03,17,19,25,30|01|2021-09-19
+2021108|11,15,18,24,26,32|09|2021-09-21
+2021109|02,03,10,17,20,26|16|2021-09-23
+2021110|10,13,15,24,31,32|02|2021-09-26
+2021111|17,20,22,23,26,28|06|2021-09-28
+2021112|05,06,21,25,28,33|07|2021-09-30
+2021113|04,07,10,22,27,30|02|2021-10-05
+2021114|04,06,08,14,24,27|02|2021-10-07
+2021115|02,10,12,15,24,27|08|2021-10-10
+2021116|06,14,17,18,31,33|06|2021-10-12
+2021117|03,05,17,21,27,33|04|2021-10-14
+2021118|02,06,14,18,20,31|13|2021-10-17
+2021119|03,09,10,11,28,29|13|2021-10-19
+2021120|01,07,08,12,13,18|05|2021-10-21
+2021121|04,05,12,16,22,30|15|2021-10-24
+2021122|04,05,12,15,18,28|07|2021-10-26
+2021123|06,14,15,19,29,31|05|2021-10-28
+2021124|01,03,18,22,29,32|02|2021-10-31
+2021125|14,19,20,23,24,31|09|2021-11-02
+2021126|19,20,23,27,28,31|01|2021-11-04
+2021127|07,15,16,20,27,29|07|2021-11-07
+2021128|05,17,20,21,23,33|04|2021-11-09
+2021129|04,15,21,27,28,29|10|2021-11-11
+2021130|08,09,15,24,26,30|06|2021-11-14
+2021131|08,11,18,19,20,24|01|2021-11-16
+2021132|01,04,06,14,20,28|08|2021-11-18
+2021133|01,03,12,19,27,31|10|2021-11-21
+2021134|01,02,16,19,25,31|08|2021-11-23
+2021135|03,10,17,19,21,31|04|2021-11-25
+2021136|02,06,09,15,19,28|16|2021-11-28
+2021137|03,07,10,14,21,24|01|2021-11-30
+2021138|11,14,15,16,27,32|09|2021-12-02
+2021139|12,14,19,23,24,27|01|2021-12-05
+2021140|05,10,16,26,27,33|01|2021-12-07
+2021141|01,14,19,23,26,30|10|2021-12-09
+2021142|04,07,17,19,20,24|16|2021-12-12
+2021143|01,09,11,13,20,29|09|2021-12-14
+2021144|02,05,13,15,23,26|07|2021-12-16
+2021145|04,07,10,14,16,26|09|2021-12-19
+2021146|07,09,21,22,26,32|03|2021-12-21
+2021147|05,10,11,13,27,28|09|2021-12-23
+2021148|10,12,15,17,19,20|08|2021-12-26
+2021149|05,10,15,18,19,32|05|2021-12-28
+2021150|09,14,20,21,24,26|04|2021-12-30
+2022001|06,13,15,17,20,21|03|2022-01-02
+2022002|02,12,21,23,25,31|08|2022-01-04
+2022003|02,05,16,17,18,30|06|2022-01-06
+2022004|05,19,24,28,30,32|14|2022-01-09
+2022005|07,10,12,16,19,31|16|2022-01-11
+2022006|03,06,09,15,22,31|02|2022-01-13
+2022007|01,20,22,23,25,28|16|2022-01-16
+2022008|02,03,07,09,20,21|13|2022-01-18
+2022009|04,15,17,19,25,28|16|2022-01-20
+2022010|12,18,19,20,21,32|15|2022-01-23
+2022011|06,15,23,24,25,33|15|2022-01-25
+2022012|04,07,08,29,30,31|01|2022-01-27
+2022013|02,03,04,07,10,18|15|2022-02-08
+2022014|06,07,13,14,15,27|04|2022-02-10
+2022015|06,14,16,27,28,31|07|2022-02-13
+2022016|05,10,19,20,29,31|14|2022-02-15
+2022017|06,09,24,29,30,32|07|2022-02-17
+2022018|07,11,16,17,30,32|16|2022-02-20
+2022019|05,06,14,20,21,25|08|2022-02-22
+2022020|09,11,14,22,30,32|01|2022-02-24
+2022021|03,07,22,24,26,31|14|2022-02-27
+2022022|01,07,11,15,17,19|06|2022-03-01
+2022023|07,12,17,19,24,25|02|2022-03-03
+2022024|07,09,10,14,19,24|15|2022-03-06
+2022025|06,19,24,25,28,32|04|2022-03-08
+2022026|03,04,10,15,22,24|02|2022-03-10
+2022027|14,15,18,19,26,32|09|2022-03-13
+2022028|05,11,20,22,23,29|09|2022-03-15
+2022029|03,08,10,13,26,32|08|2022-03-17
+2022030|12,23,24,26,27,30|05|2022-03-20
+2022031|01,10,11,22,26,32|07|2022-03-22
+2022032|04,10,11,14,23,32|07|2022-03-24
+2022033|05,12,19,22,25,26|05|2022-03-27
+2022034|14,17,26,31,32,33|10|2022-03-29
+2022035|08,12,13,19,23,25|15|2022-03-31
+2022036|02,03,14,16,26,31|02|2022-04-03
+2022037|01,10,13,20,22,32|14|2022-04-05
+2022038|09,12,13,16,24,32|04|2022-04-07
+2022039|02,06,07,10,15,20|05|2022-04-10
+2022040|03,12,14,16,31,33|12|2022-04-12
+2022041|05,07,21,22,24,29|14|2022-04-14
+2022042|05,10,11,21,22,30|13|2022-04-17
+2022043|02,17,20,23,25,27|08|2022-04-19
+2022044|01,07,08,21,23,29|06|2022-04-21
+2022045|03,12,17,18,19,28|04|2022-04-24
+2022046|02,11,24,25,27,30|14|2022-04-26
+2022047|03,07,08,14,27,30|09|2022-04-28
+2022048|05,07,17,20,26,31|14|2022-05-01
+2022049|02,04,07,18,25,26|10|2022-05-03
+2022050|03,05,08,14,27,33|08|2022-05-05
+2022051|02,05,11,17,21,33|01|2022-05-08
+2022052|07,24,27,29,31,32|15|2022-05-10
+2022053|10,14,18,23,27,33|15|2022-05-12
+2022054|08,12,21,27,28,33|11|2022-05-15
+2022055|02,04,09,26,28,33|03|2022-05-17
+2022056|01,06,11,14,17,26|15|2022-05-19
+2022057|12,15,20,26,30,33|16|2022-05-22
+2022058|06,13,14,23,31,33|01|2022-05-24
+2022059|06,09,18,19,29,33|06|2022-05-26
+2022060|16,18,19,24,28,32|01|2022-05-29
+2022061|01,03,16,18,29,33|06|2022-05-31
+2022062|16,18,20,21,23,33|05|2022-06-02
+2022063|06,08,09,17,22,31|11|2022-06-05
+2022064|04,06,12,13,17,31|16|2022-06-07
+2022065|09,14,18,23,28,31|02|2022-06-09
+2022066|06,11,14,20,27,30|09|2022-06-12
+2022067|01,05,13,21,26,29|15|2022-06-14
+2022068|07,12,15,24,26,29|06|2022-06-16
+2022069|06,07,13,19,26,29|08|2022-06-19
+2022070|04,06,09,27,28,33|02|2022-06-21
+2022071|04,07,15,18,29,33|01|2022-06-23
+2022072|05,14,15,16,18,32|12|2022-06-26
+2022073|06,10,14,15,26,29|12|2022-06-28
+2022074|05,07,15,19,29,33|15|2022-06-30
+2022075|01,02,04,25,26,30|10|2022-07-03
+2022076|08,09,10,13,24,29|02|2022-07-05
+2022077|03,17,18,19,20,27|16|2022-07-07
+2022078|01,04,05,15,17,31|09|2022-07-10
+2022079|01,09,15,17,22,23|16|2022-07-12
+2022080|05,12,15,17,18,27|04|2022-07-14
+2022081|04,08,11,21,27,30|01|2022-07-17
+2022082|04,10,11,23,30,32|14|2022-07-19
+2022083|08,12,13,14,19,20|05|2022-07-21
+2022084|03,18,23,24,25,32|09|2022-07-24
+2022085|07,09,14,31,32,33|13|2022-07-26
+2022086|01,04,08,21,23,24|11|2022-07-28
+2022087|05,06,09,13,23,25|08|2022-07-31
+2022088|03,09,15,17,20,22|06|2022-08-02
+2022089|02,07,15,29,31,33|15|2022-08-04
+2022090|01,04,25,27,29,30|07|2022-08-07
+2022091|08,18,20,22,24,28|10|2022-08-09
+2022092|07,10,16,20,21,27|11|2022-08-11
+2022093|21,22,24,28,29,32|14|2022-08-14
+2022094|06,11,13,16,19,31|02|2022-08-16
+2022095|04,13,14,18,20,28|08|2022-08-18
+2022096|03,16,17,19,25,33|07|2022-08-21
+2022097|04,05,10,13,30,31|14|2022-08-23
+2022098|02,03,04,06,21,33|05|2022-08-25
+2022099|01,11,23,24,26,32|15|2022-08-28
+2022100|02,06,07,15,20,21|15|2022-08-30
+2022101|04,16,18,19,27,28|04|2022-09-01
+2022102|09,10,12,18,29,32|14|2022-09-04
+2022103|06,09,12,14,20,28|10|2022-09-06
+2022104|01,08,19,25,26,31|01|2022-09-08
+2022105|06,12,13,15,21,23|15|2022-09-11
+2022106|17,20,22,23,24,31|01|2022-09-13
+2022107|03,09,11,15,19,28|16|2022-09-15
+2022108|01,07,13,17,18,31|15|2022-09-18
+2022109|04,11,13,19,22,33|11|2022-09-20
+2022110|09,13,15,18,20,28|15|2022-09-22
+2022111|02,10,11,13,28,31|01|2022-09-25
+2022112|03,05,08,17,25,31|01|2022-09-27
+2022113|13,14,20,24,27,29|02|2022-09-29
+2022114|01,05,15,19,26,29|13|2022-10-06
+2022115|06,07,18,20,27,29|09|2022-10-09
+2022116|08,14,26,27,30,33|01|2022-10-11
+2022117|04,13,17,18,28,29|06|2022-10-13
+2022118|02,06,07,11,14,33|08|2022-10-16
+2022119|02,05,15,18,26,27|04|2022-10-18
+2022120|02,15,19,26,27,29|02|2022-10-20
+2022121|12,17,22,27,30,31|02|2022-10-23
+2022122|06,08,17,19,24,28|05|2022-10-25
+2022123|10,13,16,20,21,25|05|2022-10-27
+2022124|05,10,13,18,24,26|01|2022-10-30
+2022125|02,03,07,12,20,31|16|2022-11-01
+2022126|01,13,15,17,26,33|13|2022-11-03
+2022127|03,04,09,10,29,33|13|2022-11-06
+2022128|03,12,18,24,27,29|01|2022-11-08
+2022129|10,12,14,22,24,27|07|2022-11-10
+2022130|02,08,15,17,26,28|12|2022-11-13
+2022131|03,05,10,13,19,29|06|2022-11-15
+2022132|01,03,18,26,32,33|04|2022-11-17
+2022133|05,08,16,17,21,25|12|2022-11-20
+2022134|01,05,14,17,24,31|14|2022-11-22
+2022135|09,11,13,24,28,32|06|2022-11-24
+2022136|08,10,14,15,18,22|08|2022-11-27
+2022137|08,21,23,27,28,33|01|2022-11-29
+2022138|02,14,19,21,25,28|11|2022-12-01
+2022139|06,07,09,16,17,19|14|2022-12-04
+2022140|08,09,18,19,20,27|15|2022-12-06
+2022141|05,12,13,17,20,27|14|2022-12-08
+2022142|01,03,13,16,21,27|03|2022-12-11
+2022143|07,08,13,29,30,33|03|2022-12-13
+2022144|07,20,22,23,31,32|05|2022-12-15
+2022145|03,21,25,30,31,33|11|2022-12-18
+2022146|06,07,13,18,26,31|06|2022-12-20
+2022147|02,03,07,13,20,30|10|2022-12-22
+2022148|02,15,16,17,21,31|14|2022-12-25
+2022149|02,22,26,29,32,33|14|2022-12-27
+2022150|01,07,11,12,22,28|05|2022-12-29
+2023001|09,16,18,22,28,32|02|2023-01-01
+2023002|02,06,10,16,18,22|13|2023-01-03
+2023003|05,08,18,25,30,32|06|2023-01-05
+2023004|01,07,15,16,20,25|16|2023-01-08
+2023005|02,06,08,13,14,19|16|2023-01-10
+2023006|02,10,12,14,24,26|05|2023-01-12
+2023007|05,06,09,22,25,31|03|2023-01-15
+2023008|05,13,18,20,26,28|06|2023-01-17
+2023009|03,04,19,23,30,32|06|2023-01-29
+2023010|04,05,13,18,27,29|12|2023-01-31
+2023011|06,07,16,17,21,22|04|2023-02-02
+2023012|03,04,07,22,26,30|06|2023-02-05
+2023013|06,10,14,22,23,33|13|2023-02-07
+2023014|06,07,18,23,27,30|05|2023-02-09
+2023015|02,03,14,21,29,32|08|2023-02-12
+2023016|14,16,19,23,28,30|03|2023-02-14
+2023017|05,11,18,20,26,28|12|2023-02-16
+2023018|10,12,17,19,25,31|13|2023-02-19
+2023019|06,12,26,28,29,32|15|2023-02-21
+2023020|01,12,17,18,26,27|05|2023-02-23
+2023021|02,05,06,19,21,27|04|2023-02-26
+2023022|10,11,18,19,23,31|03|2023-02-28
+2023023|05,08,10,15,24,25|09|2023-03-02
+2023024|03,06,09,17,27,28|03|2023-03-05
+2023025|04,16,20,21,31,32|14|2023-03-07
+2023026|01,18,26,30,31,33|03|2023-03-09
+2023027|08,10,22,27,32,33|08|2023-03-12
+2023028|05,07,10,17,20,22|14|2023-03-14
+2023029|03,07,12,24,28,33|08|2023-03-16
+2023030|02,03,07,16,30,31|06|2023-03-19
+2023031|07,14,27,29,31,33|05|2023-03-21
+2023032|06,19,20,26,28,33|01|2023-03-23
+2023033|08,09,13,23,24,26|05|2023-03-26
+2023034|02,03,09,11,12,17|15|2023-03-28
+2023035|01,04,09,10,20,33|06|2023-03-30
+2023036|13,14,18,19,24,30|09|2023-04-02
+2023037|08,23,25,26,29,31|12|2023-04-04
+2023038|02,09,14,17,31,33|08|2023-04-06
+2023039|02,03,09,13,19,28|09|2023-04-09
+2023040|09,16,17,24,29,31|08|2023-04-11
+2023041|01,06,12,13,15,24|06|2023-04-13
+2023042|10,17,20,23,27,30|10|2023-04-16
+2023043|05,08,12,20,24,28|10|2023-04-18
+2023044|02,08,15,22,24,26|16|2023-04-20
+2023045|03,06,12,21,27,28|04|2023-04-23
+2023046|06,08,17,25,26,28|03|2023-04-25
+2023047|05,07,14,23,31,33|07|2023-04-27
+2023048|02,03,10,24,28,30|08|2023-04-30
+2023049|05,07,14,23,25,27|02|2023-05-02
+2023050|02,07,09,14,22,23|05|2023-05-04
+2023051|22,26,29,30,32,33|14|2023-05-07
+2023052|03,04,05,08,12,17|06|2023-05-09
+2023053|01,07,14,20,27,30|15|2023-05-11
+2023054|05,06,09,10,15,26|12|2023-05-14
+2023055|03,04,20,23,27,32|13|2023-05-16
+2023056|08,14,15,18,23,33|08|2023-05-18
+2023057|02,05,10,17,24,32|03|2023-05-21
+2023058|10,17,22,26,30,33|11|2023-05-23
+2023059|02,06,13,22,27,32|06|2023-05-25
+2023060|09,11,17,19,30,31|11|2023-05-28
+2023061|01,04,06,11,12,22|15|2023-05-30
+2023062|11,19,23,24,26,33|15|2023-06-01
+2023063|04,08,17,20,22,27|13|2023-06-04
+2023064|01,07,11,12,16,18|04|2023-06-06
+2023065|02,14,17,20,26,33|14|2023-06-08
+2023066|02,07,08,10,26,31|06|2023-06-11
+2023067|01,03,12,19,28,32|14|2023-06-13
+2023068|11,12,15,18,29,33|02|2023-06-15
+2023069|12,14,17,20,21,26|02|2023-06-18
+2023070|03,05,25,31,32,33|04|2023-06-20
+2023071|05,12,15,19,24,26|06|2023-06-22
+2023072|02,06,10,24,25,33|09|2023-06-25
+2023073|01,03,15,16,25,32|10|2023-06-27
+2023074|02,08,09,18,19,21|03|2023-06-29
+2023075|13,15,24,28,30,31|01|2023-07-02
+2023076|03,04,15,18,19,22|09|2023-07-04
+2023077|07,09,14,22,26,27|01|2023-07-06
+2023078|06,08,14,19,30,31|08|2023-07-09
+2023079|05,06,09,12,21,22|07|2023-07-11
+2023080|01,02,04,09,25,31|08|2023-07-13
+2023081|01,11,15,16,22,31|15|2023-07-16
+2023082|04,18,19,24,27,30|16|2023-07-18
+2023083|07,10,12,16,17,30|12|2023-07-20
+2023084|09,13,14,17,19,27|03|2023-07-23
+2023085|11,18,23,24,31,33|13|2023-07-25
+2023086|08,09,10,22,26,32|12|2023-07-27
+2023087|02,09,15,17,28,33|01|2023-07-30
+2023088|01,14,18,26,31,33|05|2023-08-01
+2023089|08,13,15,27,28,31|11|2023-08-03
+2023090|01,02,09,26,30,31|07|2023-08-06
+2023091|16,20,22,26,30,32|16|2023-08-08
+2023092|03,12,24,25,32,33|13|2023-08-10
+2023093|10,21,24,25,27,32|07|2023-08-13
+2023094|06,10,12,14,30,31|12|2023-08-15
+2023095|03,08,16,17,22,26|11|2023-08-17
+2023096|08,11,18,26,31,32|15|2023-08-20
+2023097|01,09,14,19,29,30|15|2023-08-22
+2023098|02,10,11,14,21,27|11|2023-08-24
+2023099|09,11,14,19,27,33|05|2023-08-27
+2023100|05,06,12,15,23,25|04|2023-08-29
+2023101|01,05,09,15,18,26|04|2023-08-31
+2023102|01,09,10,13,21,28|10|2023-09-03
+2023103|05,06,13,24,25,29|15|2023-09-05
+2023104|10,19,23,25,30,31|12|2023-09-07
+2023105|01,03,05,26,30,32|16|2023-09-10
+2023106|07,09,10,20,22,24|07|2023-09-12
+2023107|03,07,18,25,29,33|14|2023-09-14
+2023108|01,03,06,08,18,24|09|2023-09-17
+2023109|06,08,10,13,16,28|13|2023-09-19
+2023110|02,06,20,25,29,33|16|2023-09-21
+2023111|05,06,12,17,20,33|09|2023-09-24
+2023112|09,12,13,22,24,31|04|2023-09-26
+2023113|01,02,13,18,25,27|03|2023-09-28
+2023114|07,09,15,16,17,26|09|2023-10-05
+2023115|02,07,16,21,26,27|16|2023-10-08
+2023116|02,08,09,13,24,27|12|2023-10-10
+2023117|02,11,14,17,18,28|08|2023-10-12
+2023118|01,02,11,19,25,29|04|2023-10-15
+2023119|01,02,03,19,21,28|15|2023-10-17
+2023120|03,08,13,24,27,29|08|2023-10-19
+2023121|02,12,16,25,30,31|12|2023-10-22
+2023122|07,08,14,18,20,30|05|2023-10-24
+2023123|10,13,15,22,29,32|15|2023-10-26
+2023124|02,03,17,18,25,30|11|2023-10-29
+2023125|11,14,15,27,30,33|04|2023-10-31
+2023126|10,24,26,28,29,31|16|2023-11-02
+2023127|03,08,19,22,26,32|14|2023-11-05
+2023128|07,16,20,21,27,33|01|2023-11-07
+2023129|08,09,12,17,32,33|04|2023-11-09
+2023130|04,10,17,22,23,32|16|2023-11-12
+2023131|06,07,14,20,26,32|01|2023-11-14
+2023132|03,09,11,15,25,27|01|2023-11-16
+2023133|04,05,10,14,22,25|03|2023-11-19
+2023134|05,08,09,17,22,33|04|2023-11-21
+2023135|05,06,11,13,28,30|07|2023-11-23
+2023136|03,05,10,21,22,26|10|2023-11-26
+2023137|03,12,17,19,23,27|11|2023-11-28
+2023138|03,22,28,30,31,33|04|2023-11-30
+2023139|12,14,19,21,27,31|11|2023-12-03
+2023140|03,04,11,14,30,31|05|2023-12-05
+2023141|01,08,11,12,21,23|03|2023-12-07
+2023142|02,08,20,21,27,33|14|2023-12-10
+2023143|05,07,09,16,23,30|15|2023-12-12
+2023144|12,16,17,22,25,27|08|2023-12-14
+2023145|07,10,21,22,23,24|11|2023-12-17
+2023146|02,03,06,11,20,32|09|2023-12-19
+2023147|05,06,14,16,19,32|12|2023-12-21
+2023148|03,05,07,09,19,20|08|2023-12-24
+2023149|02,10,19,24,26,33|15|2023-12-26
+2023150|10,17,25,26,30,33|05|2023-12-28
+2023151|01,15,16,20,25,27|05|2023-12-31
+2024001|03,07,16,26,27,32|16|2024-01-02
+2024002|04,09,10,17,19,20|09|2024-01-04
+2024003|01,05,08,13,32,33|03|2024-01-07
+2024004|09,13,17,18,21,27|04|2024-01-09
+2024005|05,06,20,23,25,32|03|2024-01-11
+2024006|07,18,20,21,26,32|05|2024-01-14
+2024007|04,05,06,07,20,22|15|2024-01-16
+2024008|08,20,21,23,27,30|13|2024-01-18
+2024009|01,04,07,10,17,23|14|2024-01-21
+2024010|11,16,20,21,23,24|04|2024-01-23
+2024011|08,12,16,20,27,31|06|2024-01-25
+2024012|01,03,07,18,22,28|15|2024-01-28
+2024013|01,07,10,14,21,25|07|2024-01-30
+2024014|01,02,10,22,24,25|13|2024-02-01
+2024015|03,08,17,18,20,30|15|2024-02-04
+2024016|07,12,20,24,32,33|04|2024-02-06
+2024017|04,17,19,20,25,32|04|2024-02-18
+2024018|06,15,17,24,28,29|16|2024-02-20
+2024019|05,11,12,16,17,20|08|2024-02-22
+2024020|03,08,12,14,17,33|08|2024-02-25
+2024021|04,06,16,17,23,24|11|2024-02-27
+2024022|02,09,11,14,18,26|06|2024-02-29
+2024023|01,10,22,25,28,32|10|2024-03-03
+2024024|03,07,21,24,26,30|10|2024-03-05
+2024025|08,15,21,22,25,33|13|2024-03-07
+2024026|04,07,18,19,20,25|06|2024-03-10
+2024027|02,06,13,27,28,32|13|2024-03-12
+2024028|03,07,08,11,18,19|05|2024-03-14
+2024029|12,18,23,25,28,33|04|2024-03-17
+2024030|01,08,22,25,29,33|10|2024-03-19
+2024031|09,10,13,25,30,32|02|2024-03-21
+2024032|01,03,04,11,12,21|16|2024-03-24
+2024033|06,10,11,18,20,32|05|2024-03-26
+2024034|02,09,12,19,21,31|04|2024-03-28
+2024035|05,07,14,17,22,32|06|2024-03-31
+2024036|02,08,09,12,21,31|02|2024-04-02
+2024037|01,04,05,06,12,14|13|2024-04-04
+2024038|08,10,18,23,27,31|02|2024-04-07
+2024039|02,06,12,29,30,31|10|2024-04-09
+2024040|11,14,18,19,23,26|02|2024-04-11
+2024041|02,09,12,22,25,33|16|2024-04-14
+2024042|02,04,05,14,26,32|14|2024-04-16
+2024043|04,06,07,14,15,24|08|2024-04-18
+2024044|02,06,17,25,32,33|06|2024-04-21
+2024045|02,08,19,23,24,26|03|2024-04-23
+2024046|02,06,10,11,17,29|15|2024-04-25
+2024047|07,08,21,26,29,30|15|2024-04-28
+2024048|02,09,15,19,26,28|02|2024-04-30
+2024049|12,15,17,23,26,32|11|2024-05-02
+2024050|01,03,07,10,22,33|02|2024-05-05
+2024051|05,09,13,20,23,28|06|2024-05-07
+2024052|07,10,11,15,17,21|03|2024-05-09
+2024053|07,14,21,22,28,33|07|2024-05-12
+2024054|08,13,20,25,31,32|03|2024-05-14
+2024055|02,04,06,07,16,29|03|2024-05-16
+2024056|05,18,20,24,25,26|06|2024-05-19
+2024057|03,08,17,18,23,31|08|2024-05-21
+2024058|08,12,13,17,27,29|13|2024-05-23
+2024059|01,03,14,25,31,33|07|2024-05-26
+2024060|01,02,06,10,22,28|15|2024-05-28
+2024061|01,09,18,22,25,28|02|2024-05-30
+2024062|01,07,10,16,18,27|16|2024-06-02
+2024063|07,14,16,23,28,32|04|2024-06-04
+2024064|06,08,17,18,28,30|05|2024-06-06
+2024065|03,05,09,10,19,22|14|2024-06-09
+2024066|08,09,12,22,26,32|13|2024-06-11
+2024067|01,11,13,17,25,29|03|2024-06-13
+2024068|01,02,07,19,20,21|01|2024-06-16
+2024069|06,13,20,21,24,32|06|2024-06-18
+2024070|04,13,18,20,22,28|05|2024-06-20
+2024071|02,08,19,28,30,31|14|2024-06-23
+2024072|01,14,20,21,23,27|06|2024-06-25
+2024073|03,09,12,18,28,30|01|2024-06-27
+2024074|07,08,10,22,24,32|07|2024-06-30
+2024075|03,05,08,18,22,28|01|2024-07-02
+2024076|03,22,24,27,29,32|15|2024-07-04
+2024077|01,04,06,14,17,22|08|2024-07-07
+2024078|05,09,14,21,22,26|12|2024-07-09
+2024079|02,03,06,07,16,26|04|2024-07-11
+2024080|06,11,12,27,29,30|13|2024-07-14
+2024081|01,06,12,17,23,25|04|2024-07-16
+2024082|01,02,13,16,17,29|16|2024-07-18
+2024083|03,09,14,29,32,33|15|2024-07-21
+2024084|01,08,10,13,19,29|13|2024-07-23
+2024085|01,05,15,21,23,27|15|2024-07-25
+2024086|17,19,20,23,25,31|02|2024-07-28
+2024087|03,09,18,19,20,26|11|2024-07-30
+2024088|03,08,10,17,30,32|10|2024-08-01
+2024089|03,06,09,15,18,31|01|2024-08-04
+2024090|07,11,17,24,31,32|12|2024-08-06
+2024091|13,15,16,19,20,24|10|2024-08-08
+2024092|03,08,11,12,18,29|05|2024-08-11
+2024093|01,05,07,11,12,15|12|2024-08-13
+2024094|06,13,17,22,25,27|09|2024-08-15
+2024095|04,06,09,14,16,21|03|2024-08-18
+2024096|02,04,14,18,23,27|13|2024-08-20
+2024097|04,10,12,13,18,30|03|2024-08-22
+2024098|03,08,10,20,30,31|02|2024-08-25
+2024099|04,12,17,24,26,27|16|2024-08-27
+2024100|13,14,19,20,27,30|05|2024-08-29
+2024101|08,12,15,17,19,30|08|2024-09-01
+2024102|09,15,18,21,22,25|01|2024-09-03
+2024103|12,21,23,27,32,33|15|2024-09-05
+2024104|05,16,23,24,26,29|04|2024-09-08
+2024105|02,05,17,19,29,33|04|2024-09-10
+2024106|03,08,11,22,31,33|04|2024-09-12
+2024107|01,06,08,13,17,19|09|2024-09-15
+2024108|01,08,09,23,24,30|08|2024-09-17
+2024109|03,04,24,28,29,33|09|2024-09-19
+2024110|04,13,17,23,25,33|14|2024-09-22
+2024111|01,04,11,12,22,30|16|2024-09-24
+2024112|08,11,16,25,29,32|03|2024-09-26
+2024113|04,05,23,24,26,31|11|2024-09-29
+2024114|07,11,18,24,27,32|04|2024-10-06
+2024115|03,10,11,19,27,28|07|2024-10-08
+2024116|01,15,20,22,31,32|03|2024-10-10
+2024117|03,12,14,16,29,32|12|2024-10-13
+2024118|02,03,04,06,11,15|14|2024-10-15
+2024119|02,09,26,27,31,32|14|2024-10-17
+2024120|01,05,07,11,18,19|07|2024-10-20
+2024121|01,07,10,13,27,33|03|2024-10-22
+2024122|05,07,09,16,17,29|15|2024-10-24
+2024123|02,15,22,26,30,33|04|2024-10-27
+2024124|02,14,15,17,25,30|11|2024-10-29
+2024125|01,04,13,18,26,30|03|2024-10-31
+2024126|14,18,23,24,26,33|10|2024-11-03
+2024127|02,05,13,20,27,32|10|2024-11-05
+2024128|01,08,13,18,20,26|16|2024-11-07
+2024129|09,10,13,19,24,32|01|2024-11-10
+2024130|01,08,12,17,19,24|16|2024-11-12
+2024131|04,05,11,15,20,32|13|2024-11-14
+2024132|01,04,25,27,28,33|03|2024-11-17
+2024133|01,11,15,27,30,33|01|2024-11-19
+2024134|02,04,13,16,18,20|16|2024-11-21
+2024135|05,11,17,18,30,31|13|2024-11-24
+2024136|03,11,15,21,25,26|03|2024-11-26
+2024137|04,09,10,19,26,27|12|2024-11-28
+2024138|02,07,11,21,27,28|02|2024-12-01
+2024139|15,16,20,22,23,29|14|2024-12-03
+2024140|04,07,08,17,22,26|15|2024-12-05
+2024141|01,02,07,15,24,29|12|2024-12-08
+2024142|04,06,13,21,22,25|06|2024-12-10
+2024143|02,05,11,22,30,33|10|2024-12-12
+2024144|02,09,11,17,20,30|11|2024-12-15
+2024145|01,03,16,22,23,30|03|2024-12-17
+2024146|02,04,11,22,27,32|10|2024-12-19
+2024147|05,11,13,16,21,30|10|2024-12-22
+2024148|02,06,15,16,21,23|11|2024-12-24
+2024149|03,09,16,17,18,22|16|2024-12-26
+2024150|13,14,20,22,26,32|02|2024-12-29
+2024151|05,10,16,19,29,32|04|2024-12-31
+2025001|02,03,17,18,22,33|16|2025-01-02
+2025002|09,12,13,15,22,26|11|2025-01-05
+2025003|10,19,20,26,28,29|15|2025-01-07
+2025004|03,07,17,27,29,32|04|2025-01-09
+2025005|10,16,19,27,28,30|09|2025-01-12
+2025006|01,07,08,17,20,22|06|2025-01-14
+2025007|07,08,14,18,21,27|11|2025-01-16
+2025008|09,14,16,17,25,33|11|2025-01-19
+2025009|02,04,11,12,23,25|06|2025-01-21
+2025010|04,06,07,16,17,21|08|2025-01-23
+2025011|06,13,17,22,24,29|11|2025-01-26
+2025012|07,11,13,18,27,31|11|2025-02-06
+2025013|04,14,16,23,24,30|14|2025-02-09
+2025014|06,07,09,13,21,27|05|2025-02-11
+2025015|04,11,15,24,25,33|15|2025-02-13
+2025016|02,03,12,16,20,29|14|2025-02-16
+2025017|04,12,15,18,28,29|05|2025-02-18
+2025018|03,09,18,21,28,29|11|2025-02-20
+2025019|05,13,17,18,22,23|11|2025-02-23
+2025020|04,11,13,16,26,30|15|2025-02-25
+2025021|07,08,16,18,25,32|14|2025-02-27
+2025022|11,17,18,20,28,30|10|2025-03-02
+2025023|09,12,13,24,25,33|07|2025-03-04
+2025024|10,11,22,27,30,32|15|2025-03-06
+2025025|12,15,21,23,25,30|02|2025-03-09
+2025026|09,10,12,14,19,32|07|2025-03-11
+2025027|05,07,08,15,16,23|06|2025-03-13
+2025028|04,09,14,15,18,25|15|2025-03-16
+2025029|05,15,16,25,30,33|16|2025-03-18
+2025030|04,06,07,30,31,33|06|2025-03-20
+2025031|01,05,06,08,23,28|01|2025-03-23
+2025032|03,08,10,14,16,21|03|2025-03-25
+2025033|03,05,18,25,26,33|08|2025-03-27
+2025034|05,08,13,14,24,26|12|2025-03-30
+2025035|01,08,16,18,25,31|01|2025-04-01
+2025036|05,11,13,16,19,32|07|2025-04-03
+2025037|03,06,11,20,21,31|02|2025-04-06
+2025038|06,19,20,23,26,33|09|2025-04-08
+2025039|08,10,12,15,17,23|11|2025-04-10
+2025040|02,06,08,09,10,24|11|2025-04-13
+2025041|06,10,17,19,25,31|06|2025-04-15
+2025042|07,13,19,23,27,33|12|2025-04-17
+2025043|03,12,16,19,20,32|13|2025-04-20
+2025044|02,03,07,08,14,28|11|2025-04-22
+2025045|02,14,19,24,29,33|13|2025-04-24
+2025046|02,03,10,16,29,33|01|2025-04-27
+2025047|01,14,21,22,23,31|12|2025-04-29
+2025048|16,21,22,23,27,31|10|2025-05-01
+2025049|03,06,19,27,29,33|11|2025-05-04
+2025050|09,12,15,18,22,33|16|2025-05-06
+2025051|01,02,03,04,17,22|01|2025-05-08
+2025052|06,07,10,17,20,26|09|2025-05-11
+2025053|06,09,10,13,30,33|07|2025-05-13
+2025054|05,07,10,21,24,27|16|2025-05-15
+2025055|02,05,22,27,29,33|12|2025-05-18
+2025056|01,02,10,14,28,31|03|2025-05-20
+2025057|04,09,15,16,25,30|14|2025-05-22
+2025058|02,06,07,09,10,20|06|2025-05-25
+2025059|04,10,11,12,13,24|01|2025-05-27
+2025060|06,14,18,25,28,30|01|2025-05-29
+2025061|06,07,09,10,11,32|09|2025-06-01
+2025062|06,08,09,13,25,31|14|2025-06-03
+2025063|02,19,21,22,28,30|01|2025-06-05
+2025064|02,10,13,22,29,33|16|2025-06-08
+2025065|06,10,13,14,15,20|11|2025-06-10
+2025066|06,22,24,27,28,30|04|2025-06-12
+2025067|01,05,10,17,20,22|05|2025-06-15
+2025068|05,07,08,19,20,31|07|2025-06-17
+2025069|02,04,19,23,27,30|05|2025-06-19
+2025070|02,03,15,21,22,33|06|2025-06-22
+2025071|01,12,18,23,25,28|07|2025-06-24
+2025072|02,14,17,25,27,29|05|2025-06-26
+2025073|02,07,10,27,30,33|11|2025-06-29
+2025074|03,04,12,20,32,33|13|2025-07-01
+2025075|10,12,14,19,20,21|15|2025-07-03
+2025076|02,06,09,12,14,30|08|2025-07-06
+2025077|04,07,08,15,20,21|15|2025-07-08
+2025078|06,15,17,30,32,33|14|2025-07-10
+2025079|08,11,14,15,30,32|05|2025-07-13
+2025080|03,07,08,10,16,19|05|2025-07-15
+2025081|03,06,18,20,23,28|05|2025-07-17
+2025082|04,06,09,14,32,33|11|2025-07-20
+2025083|10,15,16,17,27,29|12|2025-07-22
+2025084|06,08,10,14,24,33|15|2025-07-24
+2025085|11,14,15,18,21,24|13|2025-07-27
+2025086|02,06,08,10,17,24|06|2025-07-29
+2025087|02,06,14,15,24,26|08|2025-07-31
+2025088|01,03,13,18,21,25|06|2025-08-03
+2025089|04,06,08,18,31,33|05|2025-08-05
+2025090|06,11,12,21,27,28|15|2025-08-07
+2025091|03,04,17,19,25,27|14|2025-08-10
+2025092|02,11,14,17,23,24|12|2025-08-12
+2025093|09,11,12,24,25,26|10|2025-08-14
+2025094|11,13,17,19,23,29|16|2025-08-17
+2025095|15,16,22,23,26,32|04|2025-08-19
+2025096|07,09,11,12,16,29|15|2025-08-21
+2025097|03,05,16,23,26,31|14|2025-08-24
+2025098|05,08,13,17,18,29|02|2025-08-26
+2025099|09,11,15,17,22,26|14|2025-08-28
+2025100|12,16,17,25,30,31|16|2025-08-31
+2025101|05,08,09,10,16,21|05|2025-09-02
+2025102|04,09,16,17,18,31|07|2025-09-04
+2025103|13,16,21,25,28,31|16|2025-09-07
+2025104|02,05,15,16,24,32|16|2025-09-09
+2025105|04,07,18,24,26,28|08|2025-09-11
+2025106|04,05,17,22,26,30|04|2025-09-14
+2025107|02,03,10,15,25,33|13|2025-09-16
+2025108|01,09,14,17,22,33|07|2025-09-18
+2025109|05,06,09,17,18,31|03|2025-09-21
+2025110|01,05,11,14,16,19|08|2025-09-23
+2025111|09,14,18,28,31,33|12|2025-09-25
+2025112|03,09,11,13,20,32|02|2025-09-28
+2025113|08,10,13,15,24,31|16|2025-09-30
+2025114|01,20,21,25,26,27|10|2025-10-05
+2025115|02,03,08,19,24,30|02|2025-10-07
+2025116|02,04,08,24,28,31|09|2025-10-09
+2025117|06,08,17,20,25,33|10|2025-10-12
+2025118|01,10,11,16,24,26|03|2025-10-14
+2025119|06,09,23,26,28,32|11|2025-10-16
+2025120|01,02,04,07,13,32|07|2025-10-19
+2025121|06,08,10,25,29,30|08|2025-10-21
+2025122|16,18,19,20,25,31|13|2025-10-23
+2025123|07,09,23,24,25,26|10|2025-10-26
+2025124|01,02,18,19,21,33|13|2025-10-28
+2025125|03,09,12,13,26,32|09|2025-10-30
+2025126|02,12,13,16,19,25|10|2025-11-02
+2025127|03,09,15,17,19,28|03|2025-11-04
+2025128|02,10,18,19,24,27|01|2025-11-06
+2025129|03,04,07,13,20,30|03|2025-11-09
+2025130|01,05,08,14,19,23|06|2025-11-11
+2025131|03,13,14,18,24,31|03|2025-11-13
+2025132|04,08,10,21,23,32|11|2025-11-16
+2025133|05,14,17,19,20,33|07|2025-11-18
+2025134|03,05,09,13,26,29|12|2025-11-20
+2025135|01,02,05,09,25,32|10|2025-11-23
+2025136|08,10,14,23,28,32|12|2025-11-25
+2025137|02,08,11,23,27,29|05|2025-11-27
+2025138|10,13,14,23,24,27|15|2025-11-30
+2025139|02,05,17,22,30,33|06|2025-12-02
+2025140|01,03,04,12,18,24|05|2025-12-04
+2025141|02,04,05,10,12,13|06|2025-12-07
+2025142|02,13,15,23,27,31|16|2025-12-09
+2025143|02,09,12,13,15,24|03|2025-12-11
+2025144|01,08,15,20,26,33|13|2025-12-14
+2025145|11,12,15,18,25,32|14|2025-12-16
+2025146|05,07,12,24,26,28|02|2025-12-18
+2025147|01,03,05,08,22,33|08|2025-12-21
+2025148|03,04,09,10,15,22|16|2025-12-23
+2025149|01,02,04,06,22,30|10|2025-12-25
+2025150|06,13,17,19,24,31|08|2025-12-28
+2025151|08,09,14,22,28,30|04|2025-12-30
+2026001|02,06,11,12,13,33|15|2026-01-01
+2026002|01,05,07,18,30,32|02|2026-01-04
+2026003|05,06,09,21,28,30|16|2026-01-06
+2026004|03,07,08,09,18,32|10|2026-01-08
+2026005|01,20,22,27,30,33|10|2026-01-11
+2026006|02,06,22,23,24,28|15|2026-01-13
+2026007|09,13,19,27,29,30|01|2026-01-15
+2026008|06,09,16,27,31,33|10|2026-01-18
+2026009|03,06,13,19,23,25|10|2026-01-20
+2026010|04,09,10,15,19,26|12|2026-01-22
+2026011|02,03,04,20,31,32|04|2026-01-25
+2026012|03,05,07,16,20,24|08|2026-01-27
+2026013|04,09,12,13,16,20|01|2026-01-29
+2026014|07,13,19,22,26,32|01|2026-02-01
+2026015|07,10,13,22,27,31|12|2026-02-03
+2026016|04,05,09,10,27,30|13|2026-02-05
+2026017|01,03,05,18,29,32|04|2026-02-08
+2026018|11,15,17,22,25,30|07|2026-02-10
+2026019|07,08,16,17,18,30|01|2026-02-12
+2026020|01,13,14,21,24,30|02|2026-02-24
+2026021|03,13,25,26,30,31|04|2026-02-26
+2026022|15,18,23,25,28,32|11|2026-03-01
+2026023|01,03,08,10,23,29|06|2026-03-03
+2026024|01,02,13,21,23,29|14|2026-03-05
+2026025|02,03,15,20,23,24|10|2026-03-08
+2026026|02,09,16,22,25,29|03|2026-03-10
+2026027|02,13,17,18,25,26|13|2026-03-12
+2026028|02,06,09,17,25,28|15|2026-03-15
+2026029|06,19,22,23,28,31|05|2026-03-17
+2026030|10,11,14,19,22,24|04|2026-03-19
+2026031|03,10,12,13,18,33|08|2026-03-22
+2026032|01,03,11,18,31,33|02|2026-03-24
+2026033|03,06,13,21,28,29|06|2026-03-26
+2026034|01,03,07,13,22,23|07|2026-03-29
+2026035|02,06,12,24,25,32|02|2026-03-31
+2026036|06,10,12,15,22,28|08|2026-04-02
+2026037|11,22,27,29,31,33|12|2026-04-05
+2026038|01,02,13,23,25,27|05|2026-04-07
+2026039|08,17,18,21,25,30|05|2026-04-09
+2026040|03,04,14,22,23,33|04|2026-04-12
+2026041|02,08,10,17,19,24|13|2026-04-14
+2026042|02,07,12,19,24,31|10|2026-04-16
+2026043|06,09,14,16,25,32|16|2026-04-19
+2026044|02,14,17,18,22,30|01|2026-04-21
+2026045|04,11,15,17,24,30|15|2026-04-23
+2026046|02,09,10,24,31,33|16|2026-04-26
+2026047|07,16,21,24,27,30|07|2026-04-28
+2026048|09,15,18,24,28,33|01|2026-04-30
+2026049|03,04,14,15,18,20|02|2026-05-03
+2026050|06,09,25,27,28,30|03|2026-05-05
+2026051|09,14,15,16,29,30|10|2026-05-07
+2026052|01,03,11,22,26,31|11|2026-05-10
+2026053|01,02,03,08,13,14|02|2026-05-12
+2026054|13,20,25,29,30,33|02|2026-05-14
+2026055|04,11,24,25,32,33|13|2026-05-17
+2026056|10,19,21,22,31,33|05|2026-05-19
+2026057|01,10,22,24,28,30|07|2026-05-21
+2026058|01,04,07,21,29,30|01|2026-05-24
+2026059|08,16,26,28,29,30|15|2026-05-26
+2026060|07,09,10,16,22,27|11|2026-05-28
+2026061|01,04,05,15,23,28|07|2026-05-31
+2026062|02,04,07,14,28,29|09|2026-06-02
+2026063|02,08,25,28,30,31|02|2026-06-04
+2026064|01,09,15,18,29,33|15|2026-06-07
+2026065|07,08,16,24,30,32|02|2026-06-09
+2026066|05,11,21,23,24,29|16|2026-06-11
+2026067|04,19,27,29,30,32|13|2026-06-14
+2026068|03,05,16,18,29,32|04|2026-06-16
+2026069|12,14,16,17,18,32|08|2026-06-18
+2026070|03,06,08,14,26,27|08|2026-06-21
+2026071|03,08,19,25,31,33|05|2026-06-23
+2026072|07,08,12,15,17,21|01|2026-06-25
+2026073|09,10,13,16,19,21|08|2026-06-28
+2026074|02,23,24,26,28,32|04|2026-06-30
+2026075|08,12,18,21,24,30|01|2026-07-02
+2026076|01,03,19,20,24,25|07|2026-07-05
+2026077|01,04,05,14,18,25|04|2026-07-07
+2026078|07,11,14,16,27,28|06|2026-07-09
+2026079|01,11,17,22,24,29|04|2026-07-12
+2026080|04,05,11,19,27,32|01|2026-07-14
+2026081|06,10,12,15,24,27|12|2026-07-16
+2026082|05,07,10,14,21,28|04|2026-07-19
+2026083|07,14,15,23,28,33|03|2026-07-21
+2026084|01,05,06,10,12,16|05|2026-07-23
+2026085|06,09,13,17,24,28|15|2026-07-26
+2026086|02,05,14,25,30,32|05|2026-07-28
+2026087|04,06,10,18,23,31|11|2026-07-30
+2026088|06,07,11,18,22,33|05|2026-08-02
+2026089|05,18,23,24,27,33|03|2026-08-04
+2026090|02,04,15,23,25,27|03|2026-08-06
+2026091|02,13,14,16,20,24|05|2026-08-09
+2026092|09,11,12,25,30,33|11|2026-08-11
+2026093|05,08,15,20,21,24|09|2026-08-13
+2026094|06,13,15,17,24,25|01|2026-08-16
+2026095|04,06,14,21,22,33|16|2026-08-18
+2026096|01,04,16,22,26,31|04|2026-08-20
+2026097|05,16,24,26,29,30|02|2026-08-23
+2026098|08,16,18,22,25,26|07|2026-08-25
+2026099|01,12,14,18,30,31|02|2026-08-27
+2026100|03,04,09,13,22,31|04|2026-08-30
+2026101|05,06,08,09,24,25|12|2026-09-01
+2026102|03,04,10,13,16,25|09|2026-09-03
+2026103|04,11,20,27,28,30|15|2026-09-06
+2026104|11,12,13,19,20,31|03|2026-09-08
+2026105|02,04,13,14,15,30|08|2026-09-10
+2026106|06,11,13,14,22,30|14|2026-09-13
+2026107|01,05,09,17,24,33|04|2026-09-15
+2026108|06,11,13,14,20,28|16|2026-09-17
+2026109|09,12,15,26,30,33|06|2026-09-20
+2026110|02,05,16,19,26,32|14|2026-09-22
+2026111|06,07,14,22,31,32|05|2026-09-24
+2026112|01,04,11,12,17,29|11|2026-09-27
+2026113|03,04,20,24,29,30|11|2026-09-29
+2026114|07,18,23,24,29,31|10|2026-10-06
+2026115|04,13,14,18,22,24|03|2026-10-08
+2026116|10,19,24,27,28,33|12|2026-10-11
+2026117|04,11,14,22,26,27|04|2026-10-13
+2026118|05,21,22,23,28,31|14|2026-10-15
+2026119|12,22,23,25,27,30|04|2026-10-18
+2026120|13,14,16,18,20,31|03|2026-10-20
+2026121|02,07,20,24,26,30|02|2026-10-22
+2026122|01,02,04,17,19,30|09|2026-10-25
+2026123|04,05,20,21,26,30|12|2026-10-27
+2026124|03,11,17,22,23,29|09|2026-10-29
+2026125|04,06,10,15,26,27|11|2026-11-01
+2026126|09,10,13,22,29,32|12|2026-11-03
+2026127|13,14,19,25,29,32|12|2026-11-05
+2026128|05,06,10,25,27,30|11|2026-11-08
+2026129|03,09,16,20,25,30|05|2026-11-10
+2026130|01,02,06,16,20,28|02|2026-11-12
+2026131|01,10,19,26,31,33|15|2026-11-15
+2026132|05,09,13,17,18,21|11|2026-11-17
+2026133|07,10,11,14,21,26|13|2026-11-19
+2026134|04,05,10,17,21,32|08|2026-11-22
+2026135|02,10,16,22,26,30|08|2026-11-24
+2026136|09,11,22,27,30,33|05|2026-11-26
+2026137|02,07,09,12,18,29|12|2026-11-29
+2026138|02,14,19,21,24,27|10|2026-12-01
+2026139|02,08,15,16,23,32|03|2026-12-03
+2026140|01,06,07,10,12,18|02|2026-12-06
+2026141|10,15,20,28,32,33|01|2026-12-08
+2026142|01,03,05,15,21,22|08|2026-12-10
+2026143|07,15,17,21,27,30|14|2026-12-13
+2026144|10,13,27,30,31,32|08|2026-12-15
+2026145|04,09,10,14,22,32|10|2026-12-17
+2026146|02,11,13,15,25,31|14|2026-12-20`;
+const SSQ = window.SSQCore;
+const LS_KEY = 'ssq_db_v1';
+let DB = null;
+
+function loadDB() {
+  try {
+    const s = localStorage.getItem(LS_KEY);
+    if (s) { const o = JSON.parse(s); if (o && o.rows && o.rows.length >= 50) return o; }
+  } catch (e) {}
+  return null;
+}
+function saveDB() { try { localStorage.setItem(LS_KEY, JSON.stringify({ rows: DB.rows })); } catch (e) { console.error(e); } }
+function initDB() {
+  DB = loadDB();
+  if (!DB) {
+    const parsed = SSQ.parseImport(RAW_DATA);
+    if (!parsed.rows || parsed.rows.length < 50) { document.body.innerHTML = '<div style="padding:40px">内置数据解析失败，请重新生成文件。</div>'; return false; }
+    DB = { rows: parsed.rows };
+    saveDB();
+  }
+  return true;
+}
+
+// ==================== 工具 ====================
+const $ = (id) => document.getElementById(id);
+function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
+function ballsHTML(reds, blue) {
+  let h = '';
+  for (const r of reds) h += '<span class="ball red">' + String(r).padStart(2, '0') + '</span>';
+  h += '<span class="ball blue">' + String(blue).padStart(2, '0') + '</span>';
+  return h;
+}
+function fmt(n) { return String(n).padStart(2, '0'); }
+
+// ==================== Tab 切换 ====================
+document.querySelectorAll('nav button').forEach(function (b) {
+  b.addEventListener('click', function () {
+    document.querySelectorAll('nav button').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    const t = b.dataset.tab;
+    ['data','stats','gen','back'].forEach(k => $('tab-' + k).classList.add('hide'));
+    $('tab-' + t).classList.remove('hide');
+    if (t === 'stats') renderStats();
+  });
+});
+
+// ==================== 状态与统计 ====================
+function renderSummary() {
+  const st = SSQ.computeStats(DB.rows);
+  const last = DB.rows[DB.rows.length - 1];
+  const nextCode = String(Number(last.code) + 1);
+  $('dataSummary').innerHTML =
+    '<div><b>总期数</b><span>' + DB.rows.length + '</span></div>' +
+    '<div><b>数据范围</b><span>' + DB.rows[0].code + ' → ' + last.code + '</span></div>' +
+    '<div><b>最新一期</b><span>' + last.code + '（' + (last.date || '?') + '）</span></div>' +
+    '<div><b>下一期（估）</b><span>' + nextCode + ' · ' + SSQ.nextDrawDate(last.date) + '</span></div>' +
+    '<div><b>红球遗漏最大</b><span>' + (function(){let m=0,bi=0;for(let i=1;i<=33;i++){if(st.redOmit[i]>m){m=st.redOmit[i];bi=i}}return fmt(bi)+'（'+m+'期未出）'})() + '</span></div>' +
+    '<div><b>蓝球遗漏最大</b><span>' + (function(){let m=0,bi=0;for(let i=1;i<=16;i++){if(st.blueOmit[i]>m){m=st.blueOmit[i];bi=i}}return fmt(bi)+'（'+m+'期未出）'})() + '</span></div>';
+}
+
+function renderStats() {
+  const st = SSQ.computeStats(DB.rows);
+  const root = $('statsRoot');
+  root.innerHTML = '';
+  // 红球频次
+  const c1 = el('div', 'card');
+  c1.appendChild(el('h3', null, '<span class="bar"></span>红球频次（' + st.n + ' 期 · 冷=蓝框 热=红框）'));
+  const g = el('div', 'redgrid');
+  let maxF = 0; for (let i = 1; i <= 33; i++) if (st.redFreq[i] > maxF) maxF = st.redFreq[i];
+  for (let i = 1; i <= 33; i++) {
+    const cell = el('div', 'redcell');
+    if (st.coldRedSet.has(i)) cell.classList.add('cold-cell');
+    cell.innerHTML = '<div class="n">' + fmt(i) + '</div><div class="f">' + st.redFreq[i] + '次</div>' +
+      '<div class="fill" style="width:' + (100 * st.redFreq[i] / maxF) + '%"></div>';
+    g.appendChild(cell);
+  }
+  c1.appendChild(g);
+  root.appendChild(c1);
+  // 蓝球频次
+  const c2 = el('div', 'card');
+  c2.appendChild(el('h3', null, '<span class="bar"></span>蓝球频次 + 当前遗漏'));
+  const bg = el('div', 'bluegrid');
+  let maxB = 0; for (let i = 1; i <= 16; i++) if (st.blueFreq[i] > maxB) maxB = st.blueFreq[i];
+  for (let i = 1; i <= 16; i++) {
+    bg.appendChild(el('div', 'bluecell', '<div class="n">' + fmt(i) + '</div><div class="f">' + st.blueFreq[i] + '次/漏' + (st.blueOmit[i] === -1 ? '?' : st.blueOmit[i]) + '</div>'));
+  }
+  c2.appendChild(bg);
+  root.appendChild(c2);
+  // 和值直方图
+  const c3 = el('div', 'card');
+  c3.appendChild(el('h3', null, '<span class="bar"></span>和值分布（P25=' + st.sumP25 + ' · P50=' + st.sumP50 + ' · P75=' + st.sumP75 + '）'));
+  const bins = new Array(13).fill(0); // 40-49 .. 160-169
+  for (const s of st.sums) { const bi = Math.min(12, Math.max(0, Math.floor((s - 40) / 10))); bins[bi]++; }
+  const h = el('div', 'hist');
+  let maxBin = Math.max(...bins);
+  bins.forEach(function (cnt, i) {
+    const colHei = cnt === 0 ? 2 : Math.max(4, 110 * cnt / maxBin);
+    const col = el('div', 'col');
+    col.style.height = colHei + 'px';
+    const range = (40 + i * 10) + '-' + (49 + i * 10);
+    col.title = range + ' : ' + cnt + ' 期';
+    h.appendChild(col);
+  });
+  c3.appendChild(h);
+  c3.appendChild(el('div', 'hint', '横轴：和值段（40–169，每格 10）；纵轴：期数。亮条高度随鼠标悬停标题显示。'));
+  root.appendChild(c3);
+  // 结构分布
+  const c4 = el('div', 'card');
+  c4.appendChild(el('h3', null, '<span class="bar"></span>结构分布（算法打分的依据）'));
+  const rows_od = [];
+  for (let o = 0; o <= 6; o++) { const p = (100 * st.oddDist[o] / st.n).toFixed(1); rows_od.push('<div class="barline"><div class="lb">' + o + '奇' + (6 - o) + '偶</div><div class="track"><i style="width:' + p + '%"></i></div><div class="val">' + p + '%</div></div>'); }
+  const pr = st.pairDist;
+  const totalPairs = pr.zero + pr.one + pr.twoPlus;
+  const zp = st.zoneDist;
+  c4.innerHTML += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px" class="hint">' +
+    '<div><b style="color:var(--tx)">奇偶比</b>' + rows_od.join('') + '</div>' +
+    '<div><b style="color:var(--tx)">连号对数</b>' +
+      '<div class="barline"><div class="lb">0 对</div><div class="track"><i style="width:' + (100 * pr.zero / totalPairs) + '%"></i></div><div class="val">' + (100 * pr.zero / totalPairs).toFixed(1) + '%</div></div>' +
+      '<div class="barline"><div class="lb">1 对</div><div class="track"><i style="width:' + (100 * pr.one / totalPairs) + '%"></i></div><div class="val">' + (100 * pr.one / totalPairs).toFixed(1) + '%</div></div>' +
+      '<div class="barline"><div class="lb">2 对+</div><div class="track"><i style="width:' + (100 * pr.twoPlus / totalPairs) + '%"></i></div><div class="val">' + (100 * pr.twoPlus / totalPairs).toFixed(1) + '%</div></div>' +
+      '<div style="margin-top:10px"><b style="color:var(--tx)">三区间</b><br>2-2-2 均匀：' + (100 * zp.p222 / zp.n).toFixed(1) + '%<br>各区 1–3 均衡：' + (100 * zp.ok / zp.n).toFixed(1) + '%</div>' +
+    '</div></div>';
+  root.appendChild(c4);
+}
+
+// ==================== 数据导入 ====================
+let pendingRows = null, pendingReport = null;
+function refreshImport() {
+  const txt = $('pasteArea').value.trim();
+  if (!txt) { $('importPreview').classList.add('hide'); $('btnMerge').disabled = true; return; }
+  const r = SSQ.parseImport(txt);
+  const bump = mergeRows(DB.rows, r.rows);
+  const exist = new Set(DB.rows.map(x => x.code));
+  let added = 0, over = 0;
+  for (const row of r.rows) { if (exist.has(row.code)) over++; else added++; }
+  pendingRows = r.rows; pendingReport = { added, over, invalid: r.errors.length };
+  $('importPreview').classList.remove('hide');
+  $('importPreview').innerHTML =
+    '<div style="background:var(--card2);border-radius:8px;padding:10px 12px;font-size:13px">' +
+    '解析结果：<b style="color:var(--green)">新增 ' + added + ' 期</b> · <b style="color:var(--gold)">覆盖 ' + over + ' 期</b> · <b style="color:var(--warn)">无法解析 ' + r.errors.length + ' 行</b>' +
+    '（合并后共 ' + bump.length + ' 期）</div>';
+  $('btnMerge').disabled = added + over === 0;
+}
+$('pasteArea').addEventListener('input', refreshImport);
+$('fileInput').addEventListener('change', function (e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = function () { $('pasteArea').value = String(rd.result); refreshImport(); };
+  rd.readAsText(f, 'utf-8');
+});
+$('btnParse').addEventListener('click', refreshImport);
+$('btnClearPaste').addEventListener('click', function () { $('pasteArea').value = ''; $('fileInput').value = ''; refreshImport(); });
+$('btnMerge').addEventListener('click', function () {
+  if (!pendingRows || !pendingRows.length) return;
+  DB.rows = mergeRows(DB.rows, pendingRows);
+  saveDB();
+  renderSummary();
+  $('pasteArea').value = ''; $('fileInput').value = ''; $('importPreview').classList.add('hide'); $('btnMerge').disabled = true;
+  alert('已入库：新增 ' + pendingReport.added + ' 期，覆盖 ' + pendingReport.over + ' 期。当前共 ' + DB.rows.length + ' 期。');
+});
+$('btnQuick').addEventListener('click', function () {
+  const code = $('qkCode').value.trim();
+  const nums = $('qkNums').value.trim();
+  const row = SSQ.parseLine(code + ' ' + nums);
+  if (!row) { alert('录入有误：期号需 7 位数字（如 2026147），号码为 6 红（01–33）+ 1 蓝（01–16）。'); return; }
+  row.code = code; row.date = '';
+  DB.rows = mergeRows(DB.rows, [row]);
+  saveDB();
+  renderSummary();
+  $('qkCode').value = ''; $('qkNums').value = '';
+  alert('已添加 ' + code + '：' + row.red.map(fmt).join(',') + ' +' + fmt(row.blue));
+});
+$('btnExport').addEventListener('click', function () {
+  const blob = new Blob([JSON.stringify({ count: DB.rows.length, data: DB.rows }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'ssq_merged_' + DB.rows[DB.rows.length - 1].code + '.json';
+  a.click();
+});
+$('btnReset').addEventListener('click', function () {
+  if (!confirm('确认清空本地所有更新，恢复为内置 3543 期数据？')) return;
+  localStorage.removeItem(LS_KEY);
+  location.reload();
+});
+
+// ==================== 生成号码 ====================
+let lastBets = null;
+$('btnGen').addEventListener('click', function () {
+  const n = Math.min(100, Math.max(1, parseInt($('genN').value, 10) || 5));
+  const seedRaw = $('genSeed').value.trim();
+  const seed = seedRaw === '' ? null : parseInt(seedRaw, 10);
+  const strategy = $('genStrategy').value;
+  $('btnGen').disabled = true;
+  $('btnGen').textContent = '计算中…';
+  setTimeout(function () {
+    try {
+      const st = SSQ.computeStats(DB.rows);
+      const gen = SSQ.generatePredictions({ n, seed, strategy, stats: st, rows: DB.rows, histWindow: 800 });
+      lastBets = gen.bets;
+      renderGen(gen, st);
+    } catch (err) {
+      alert('生成失败：' + err.message);
+    }
+    $('btnGen').disabled = false;
+    $('btnGen').textContent = '生成号码';
+  }, 30);
+});
+
+function renderGen(gen, st) {
+  $('genResultCard').classList.remove('hide');
+  const stratName = { balanced: '均衡', cold: '冷号回补', hot: '热号追随' }[gen.strategy];
+  $('genMeta').textContent = '策略：' + stratName + ' · 种子：' + gen.seed + ' · 共 ' + gen.n + ' 注';
+  const tb = $('genTable');
+  let html = '<tr><th>#</th><th>红球</th><th>蓝</th><th style="text-align:center">和值</th><th style="text-align:center">奇偶</th><th style="text-align:center">区间</th><th style="text-align:center">连号</th><th style="text-align:center">冷混</th><th style="text-align:center">冷蓝</th><th style="text-align:center">历史撞号</th><th style="text-align:right">总分</th></tr>';
+  gen.bets.forEach(function (b, i) {
+    const sc = b.score;
+    const zone = b.zones.join('-');
+    let redHtml = '';
+    for (const r of b.reds) redHtml += '<span class="ball red">' + fmt(r) + '</span>';
+    html += '<tr><td>' + (i + 1) + '</td><td style="white-space:nowrap">' + redHtml + '</td>' +
+      '<td><span class="ball blue">' + fmt(b.blue) + '</span></td>' +
+      '<td style="text-align:center">' + b.sum + '</td>' +
+      '<td style="text-align:center">' + b.odd + '奇' + (6 - b.odd) + '偶</td>' +
+      '<td style="text-align:center">' + zone + '</td>' +
+      '<td style="text-align:center">' + (b.pairs ? b.pairs + ' 对' : '无') + '</td>' +
+      '<td style="text-align:center">' + sc.sCold + '/2</td>' +
+      '<td style="text-align:center">' + sc.sBlue + '/2</td>' +
+      '<td style="text-align:center">' + (b.overlap >= 5 ? '<span class="tag bad">重合' + b.overlap + '</span>' : '<span class="tag good">最多' + b.overlap + '</span>') + '</td>' +
+      '<td style="text-align:right"><span class="total">' + b.total + '</span> <span class="sk">' +
+        '和' + sc.sSum + '·奇' + sc.sOdd + '·区' + sc.sZone + '·连' + sc.sPair + (sc.pen ? '·罚' + sc.pen : '') + '</span></td></tr>';
+  });
+  tb.innerHTML = html;
+}
+
+$('btnCopy').addEventListener('click', function () {
+  if (!lastBets) return;
+  let txt = '';
+  lastBets.forEach(function (b, i) {
+    txt += (i + 1) + '. ' + b.reds.map(fmt).join(' ') + ' + ' + fmt(b.blue) + '\n';
+  });
+  navigator.clipboard.writeText(txt).then(function () { alert('已复制到剪贴板'); }, function () { prompt('复制失败，请手动复制：', txt); });
+});
+$('btnCsv').addEventListener('click', function () {
+  if (!lastBets) return;
+  let csv = '序号,红1,红2,红3,红4,红5,红6,蓝球,和值,奇偶,区间,总分\n';
+  lastBets.forEach(function (b, i) {
+    csv += (i + 1) + ',' + b.reds.join(',') + ',' + b.blue + ',' + b.sum + ',' + b.odd + '奇' + (6 - b.odd) + '偶,' + b.zones.join('-') + ',' + b.total + '\n';
+  });
+  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'ssq_recommend_' + Date.now() + '.csv';
+  a.click();
+});
+
+// ==================== 回测自检 ====================
+$('btnBack').addEventListener('click', function () {
+  const K = Math.min(20, Math.max(1, parseInt($('backK').value, 10) || 20));
+  const S = Math.min(500, Math.max(50, parseInt($('backS').value, 10) || 150));
+  $('btnBack').disabled = true;
+  $('backProg').classList.remove('hide');
+  $('backResult').innerHTML = '';
+  $('backProg').textContent = '回测进行中，每期构建统计 + ' + S + ' 个随机候选打分…（预计十余秒）';
+  setTimeout(function () {
+    try {
+      const bt = SSQ.backtest(DB.rows, K, S);
+      renderBacktest(bt, K, S);
+    } catch (err) {
+      $('backResult').innerHTML = '<div class="hint">回测失败：' + err.message + '</div>';
+    }
+    $('btnBack').disabled = false;
+    $('backProg').classList.add('hide');
+  }, 30);
+});
+
+function renderBacktest(bt, K, S) {
+  const div = $('backResult');
+  div.innerHTML = '';
+  const card = el('div', 'card');
+  card.appendChild(el('h3', null, '<span class="bar"></span>回测结果（最近 ' + bt.results.length + ' 期 · 每期 ' + S + ' 个随机候选）'));
+  let html = '<table><tr><th>期号</th><th>实际开奖</th><th style="text-align:center">模型对真实开奖的排名</th><th style="text-align:center">解读</th></tr>';
+  for (const r of bt.results) {
+    let tag = r.rankPct <= 10 ? '<span class="tag bad">前10%（模型眼中很"好"）</span>'
+      : r.rankPct >= 90 ? '<span class="tag bad">后10%（模型嫌弃）</span>'
+      : '<span class="tag good">随大众随机位置</span>';
+    html += '<tr><td>' + r.code + '</td><td style="white-space:nowrap">' + ballsHTML(r.reds.split(',').map(Number), r.blue) + '</td>' +
+      '<td style="text-align:center">' + r.rankPct + '%</td><td style="text-align:center">' + tag + '</td></tr>';
+  }
+  html += '</table>';
+  card.innerHTML += html;
+  const verdictColor = bt.avgRankPct >= 30 && bt.avgRankPct <= 70 ? 'var(--green)' : 'var(--gold)';
+  card.appendChild(el('div', 'hint', '<br><b>平均排名：<span style="color:' + verdictColor + ';font-size:16px">' + bt.avgRankPct + '%</span></b>（期望值 50%）。<br>' +
+    '结论判读：真实开奖在模型候选池中的平均排名接近 50%，说明<b>历史数据对下一期开奖号码的"排序能力"与抛硬币无异</b>——这正是双色球作为公平随机游戏的应有表现，也是任何"预测软件"无法回避的真相。'));
+  div.appendChild(card);
+}
+
+// ==================== 启动 ====================
+if (initDB()) {
+  renderSummary();
+  renderStats();
+}
+</script>
+</body>
+</html>
