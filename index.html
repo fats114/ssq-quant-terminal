@@ -78,6 +78,27 @@ textarea.code{font-family:Consolas,monospace;font-size:12.5px;min-height:120px}
 .hide{display:none!important}
 @media (max-width:760px){.redgrid{grid-template-columns:repeat(11,1fr)}.bluegrid{grid-template-columns:repeat(8,1fr)}}
 
+/* ===== 打印投注单（A4）===== */
+#printSheet{display:none}
+@media print{
+  @page{size:A4 portrait;margin:9mm 11mm}
+  body>*:not(#printSheet){display:none!important}
+  #printSheet{display:block!important;background:#fff;color:#000;font-family:"Microsoft YaHei","SimHei",sans-serif}
+  .ps-wrap{-webkit-print-color-adjust:exact;print-color-adjust:exact;width:100%}
+  .ps-title{text-align:center;font-size:23pt;font-weight:800;letter-spacing:7pt;margin:0 0 2.5mm}
+  .ps-sub{text-align:center;font-size:10pt;color:#282828;line-height:1.7;margin-bottom:2mm}
+  .ps-rule{border:none;border-top:1.4pt solid #000;margin:1mm 0 3mm}
+  .ps-grid{display:grid;grid-template-columns:1fr 1fr;column-gap:7mm}
+  .ps-row{display:flex;align-items:center;border-bottom:.4pt dashed #8a8a8a;padding:1.7mm 0;break-inside:avoid;page-break-inside:avoid}
+  .ps-no{width:11mm;font-size:12pt;font-weight:700;color:#111}
+  .ps-ball{display:inline-flex;align-items:center;justify-content:center;width:10.7mm;height:10.7mm;border-radius:50%;font-size:15pt;font-weight:800;margin-right:1.5mm;border:.35pt solid #000}
+  .ps-ball.red{background:#d93a41;color:#fff;border-color:#8f2026}
+  .ps-ball.blue{background:#2f6bff;color:#fff;border-color:#123a94}
+  .ps-sum{font-size:8.5pt;color:#4a4a4a;margin-left:auto;padding-right:1mm}
+  .ps-foot{margin-top:5mm;font-size:10pt;color:#111;line-height:1.9}
+  .ps-foot .line{border-bottom:.6pt solid #000;display:inline-block;width:32mm}
+  .ps-note{border:.6pt solid #000;border-radius:1.2mm;padding:2mm 3mm;margin-top:3mm;font-size:9pt;color:#222;line-height:1.7}
+}
 </style>
 </head>
 <body>
@@ -175,6 +196,7 @@ textarea.code{font-family:Consolas,monospace;font-size:12.5px;min-height:120px}
       以下每一注的中奖概率均为 <b>1/17,721,088</b>。得分衡量「结构契合度 + 避挤程度」，<b>不衡量中奖概率</b>。得分高≠更容易中，只是结构更像历史主流、更不像大众票。
     </div>
     <div style="display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+      <button class="btn" id="btnPrint" style="background:var(--green);color:#04240f">🖨 打印投注单（A4）</button>
       <button class="btn sec" id="btnCopy">复制为文本</button>
       <button class="btn sec" id="btnCsv">导出 CSV</button>
     </div>
@@ -205,6 +227,8 @@ textarea.code{font-family:Consolas,monospace;font-size:12.5px;min-height:120px}
 
 <div class="footer-note">本软件为本地单文件应用：数据与生成全程在本机完成，无任何网络请求。<br>彩票是娱乐，不是投资 —— 请勿投入超出承受能力的金钱。</div>
 </main>
+
+<div id="printSheet"></div>
 
 <script>
 /*
@@ -4356,6 +4380,7 @@ $('btnReset').addEventListener('click', function () {
 
 // ==================== 生成号码 ====================
 let lastBets = null;
+let lastGenInfo = null;
 $('btnGen').addEventListener('click', function () {
   const n = Math.min(100, Math.max(1, parseInt($('genN').value, 10) || 5));
   const seedRaw = $('genSeed').value.trim();
@@ -4379,6 +4404,7 @@ $('btnGen').addEventListener('click', function () {
 
 function renderGen(gen, st) {
   $('genResultCard').classList.remove('hide');
+  lastGenInfo = { strategy: gen.strategy, seed: gen.seed, n: gen.n };
   const stratName = { balanced: '均衡', cold: '冷号回补', hot: '热号追随' }[gen.strategy];
   $('genMeta').textContent = '策略：' + stratName + ' · 种子：' + gen.seed + ' · 共 ' + gen.n + ' 注';
   const tb = $('genTable');
@@ -4423,6 +4449,38 @@ $('btnCsv').addEventListener('click', function () {
   a.download = 'ssq_recommend_' + Date.now() + '.csv';
   a.click();
 });
+
+// ==================== 打印投注单（A4）====================
+$('btnPrint').addEventListener('click', function () {
+  if (!lastBets || !lastBets.length) { alert('请先生成号码'); return; }
+  buildPrintSheet();
+  window.print();
+});
+
+function buildPrintSheet() {
+  const meta = lastGenInfo || {};
+  const last = DB.rows[DB.rows.length - 1];
+  const now = new Date();
+  const dateStr = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0')
+    + ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  const stratName = { balanced: '均衡', cold: '冷号回补', hot: '热号追随' }[meta.strategy] || '—';
+  let rowsHtml = '';
+  lastBets.forEach(function (b, i) {
+    let balls = '';
+    for (const r of b.reds) balls += '<span class="ps-ball red">' + fmt(r) + '</span>';
+    balls += '<span class="ps-ball blue">' + fmt(b.blue) + '</span>';
+    rowsHtml += '<div class="ps-row"><span class="ps-no">' + (i + 1) + '.</span>' + balls + '<span class="ps-sum">和值 ' + b.sum + '</span></div>';
+  });
+  $('printSheet').innerHTML =
+    '<div class="ps-wrap">' +
+    '<div class="ps-title">双色球 投注清单</div>' +
+    '<div class="ps-sub">生成时间：' + dateStr + '　数据截至：第 ' + last.code + ' 期（' + (last.date || '—') + '）　|　共 ' + lastBets.length + ' 注<br>策略：' + stratName + '　　随机种子：' + meta.seed + '　　按本单顺序打票</div>' +
+    '<hr class="ps-rule">' +
+    '<div class="ps-grid">' + rowsHtml + '</div>' +
+    '<div class="ps-foot">投注倍数：<span class="line"></span>　　（由投注站填写）　单价 2 元/注，本单 ' + lastBets.length + ' 注，不加倍合计 <b>' + (lastBets.length * 2) + '</b> 元</div>' +
+    '<div class="ps-note"><b>温馨提示：</b>本清单每注中奖概率均为 1/17,721,088，历史数据无法预测下一期开奖结果，请理性购彩、量力而行。本单仅为选号备忘，实际以彩票销售终端机打票为准。</div>' +
+    '</div>';
+}
 
 // ==================== 回测自检 ====================
 $('btnBack').addEventListener('click', function () {
