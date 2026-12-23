@@ -89,15 +89,13 @@ textarea.code{font-family:Consolas,monospace;font-size:12.5px;min-height:120px}
   .ps-sub{text-align:center;font-size:10pt;color:#282828;line-height:1.7;margin-bottom:2mm}
   .ps-rule{border:none;border-top:1.4pt solid #000;margin:1mm 0 3mm}
   .ps-grid{display:grid;grid-template-columns:1fr 1fr;column-gap:7mm}
-  .ps-row{display:flex;align-items:center;border-bottom:.4pt dashed #8a8a8a;padding:1.7mm 0;break-inside:avoid;page-break-inside:avoid}
-  .ps-no{width:11mm;font-size:12pt;font-weight:700;color:#111}
-  .ps-ball{display:inline-flex;align-items:center;justify-content:center;width:10.7mm;height:10.7mm;border-radius:50%;font-size:15pt;font-weight:800;margin-right:1.5mm;border:.35pt solid #000}
+  .ps-row{display:grid;grid-template-columns:9mm repeat(7,11.4mm);align-items:center;border-bottom:.4pt dashed #8a8a8a;padding:1.7mm 0;break-inside:avoid;page-break-inside:avoid}
+  .ps-no{font-size:12pt;font-weight:700;color:#111;text-align:right;padding-right:1.6mm;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .ps-ball{display:flex;align-items:center;justify-content:center;justify-self:center;width:10.7mm;height:10.7mm;border-radius:50%;font-size:15pt;font-weight:800;border:.35pt solid #000;font-variant-numeric:tabular-nums}
   .ps-ball.red{background:#d93a41;color:#fff;border-color:#8f2026}
   .ps-ball.blue{background:#2f6bff;color:#fff;border-color:#123a94}
-  .ps-sum{font-size:8.5pt;color:#4a4a4a;margin-left:auto;padding-right:1mm}
   .ps-foot{margin-top:5mm;font-size:10pt;color:#111;line-height:1.9}
   .ps-foot .line{border-bottom:.6pt solid #000;display:inline-block;width:32mm}
-  .ps-note{border:.6pt solid #000;border-radius:1.2mm;padding:2mm 3mm;margin-top:3mm;font-size:9pt;color:#222;line-height:1.7}
 }
 </style>
 </head>
@@ -503,27 +501,24 @@ $('btnPrint').addEventListener('click', function () {
 });
 
 function buildPrintSheet() {
-  const meta = lastGenInfo || {};
   const last = DB.rows[DB.rows.length - 1];
   const now = new Date();
   const dateStr = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0')
     + ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-  const stratName = { balanced: '均衡', cold: '冷号回补', hot: '热号追随' }[meta.strategy] || '—';
   let rowsHtml = '';
   lastBets.forEach(function (b, i) {
     let balls = '';
     for (const r of b.reds) balls += '<span class="ps-ball red">' + fmt(r) + '</span>';
     balls += '<span class="ps-ball blue">' + fmt(b.blue) + '</span>';
-    rowsHtml += '<div class="ps-row"><span class="ps-no">' + (i + 1) + '.</span>' + balls + '<span class="ps-sum">和值 ' + b.sum + '</span></div>';
+    rowsHtml += '<div class="ps-row"><span class="ps-no">' + (i + 1) + '.</span>' + balls + '</div>';
   });
   $('printSheet').innerHTML =
     '<div class="ps-wrap">' +
     '<div class="ps-title">双色球 投注清单</div>' +
-    '<div class="ps-sub">生成时间：' + dateStr + '　数据截至：第 ' + last.code + ' 期（' + (last.date || '—') + '）　|　共 ' + lastBets.length + ' 注<br>策略：' + stratName + '　　随机种子：' + meta.seed + '　　按本单顺序打票</div>' +
+    '<div class="ps-sub">生成时间：' + dateStr + '　数据截至：第 ' + last.code + ' 期（' + (last.date || '—') + '）　|　共 ' + lastBets.length + ' 注</div>' +
     '<hr class="ps-rule">' +
     '<div class="ps-grid">' + rowsHtml + '</div>' +
     '<div class="ps-foot">投注倍数：<span class="line"></span>　　（由投注站填写）　单价 2 元/注，本单 ' + lastBets.length + ' 注，不加倍合计 <b>' + (lastBets.length * 2) + '</b> 元</div>' +
-    '<div class="ps-note"><b>温馨提示：</b>本清单每注中奖概率均为 1/17,721,088，历史数据无法预测下一期开奖结果，请理性购彩、量力而行。本单仅为选号备忘，实际以彩票销售终端机打票为准。</div>' +
     '</div>';
 }
 
