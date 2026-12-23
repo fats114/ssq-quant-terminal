@@ -33,6 +33,15 @@
 
 生成器 = 策略加权蒙特卡洛采样 → 打分 → 去重 + 模式多样性 + 蓝球封顶。**任何得分都不代表更高的中奖概率。**
 
+## 开发与测试
+
+```bash
+node src/build.js             # 由 src/ 构建 index.html
+node tests/test_core.js       # 核心算法回归（纯 Node）
+node tests/verify_html.js     # 构建产物完整性校验
+node tests/browser_test.js    # Chrome 端到端：数据更新 / 快速录入 / 持久化（需 Chrome 或 Edge）
+```
+
 ## 数据来源
 
 - 内置数据：[wangdaodao/DoubleColorBall](https://github.com/wangdaodao/DoubleColorBall)（2003–2026，每个开奖日自动更新），并与广东福彩官网数据交叉校验。

@@ -291,7 +291,7 @@ function renderSummary() {
   $('dataSummary').innerHTML =
     '<div><b>总期数</b><span>' + DB.rows.length + '</span></div>' +
     '<div><b>数据范围</b><span>' + DB.rows[0].code + ' → ' + last.code + '</span></div>' +
-    '<div><b>最新一期</b><span>' + last.code + '（' + (last.date || '?') + '）</span></div>' +
+    '<div><b>最新一期</b><span>' + last.code + '（' + (last.date || '日期未填') + '）</span></div>' +
     '<div><b>下一期（估）</b><span>' + nextCode + ' · ' + SSQ.nextDrawDate(last.date) + '</span></div>' +
     '<div><b>红球遗漏最大</b><span>' + (function(){let m=0,bi=0;for(let i=1;i<=33;i++){if(st.redOmit[i]>m){m=st.redOmit[i];bi=i}}return fmt(bi)+'（'+m+'期未出）'})() + '</span></div>' +
     '<div><b>蓝球遗漏最大</b><span>' + (function(){let m=0,bi=0;for(let i=1;i<=16;i++){if(st.blueOmit[i]>m){m=st.blueOmit[i];bi=i}}return fmt(bi)+'（'+m+'期未出）'})() + '</span></div>';
@@ -368,7 +368,7 @@ function refreshImport() {
   const txt = $('pasteArea').value.trim();
   if (!txt) { $('importPreview').classList.add('hide'); $('btnMerge').disabled = true; return; }
   const r = SSQ.parseImport(txt);
-  const bump = mergeRows(DB.rows, r.rows);
+  const bump = SSQ.mergeRows(DB.rows, r.rows);
   const exist = new Set(DB.rows.map(x => x.code));
   let added = 0, over = 0;
   for (const row of r.rows) { if (exist.has(row.code)) over++; else added++; }
@@ -392,7 +392,7 @@ $('btnParse').addEventListener('click', refreshImport);
 $('btnClearPaste').addEventListener('click', function () { $('pasteArea').value = ''; $('fileInput').value = ''; refreshImport(); });
 $('btnMerge').addEventListener('click', function () {
   if (!pendingRows || !pendingRows.length) return;
-  DB.rows = mergeRows(DB.rows, pendingRows);
+  DB.rows = SSQ.mergeRows(DB.rows, pendingRows);
   saveDB();
   renderSummary();
   $('pasteArea').value = ''; $('fileInput').value = ''; $('importPreview').classList.add('hide'); $('btnMerge').disabled = true;
@@ -404,7 +404,7 @@ $('btnQuick').addEventListener('click', function () {
   const row = SSQ.parseLine(code + ' ' + nums);
   if (!row) { alert('录入有误：期号需 7 位数字（如 2026147），号码为 6 红（01–33）+ 1 蓝（01–16）。'); return; }
   row.code = code; row.date = '';
-  DB.rows = mergeRows(DB.rows, [row]);
+  DB.rows = SSQ.mergeRows(DB.rows, [row]);
   saveDB();
   renderSummary();
   $('qkCode').value = ''; $('qkNums').value = '';
